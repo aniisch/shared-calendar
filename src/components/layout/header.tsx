@@ -31,7 +31,7 @@ export function Header({ user }: HeaderProps) {
 
   return (
     <header className="sticky top-0 z-50 w-full border-b bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60">
-      <div className="container flex h-14 items-center">
+      <div className="container flex h-14 items-center px-4">
         {/* Logo */}
         <Link href="/calendar" className="flex items-center gap-2 mr-6">
           <div className="h-8 w-8 rounded-lg bg-primary flex items-center justify-center">
@@ -119,7 +119,7 @@ export function Header({ user }: HeaderProps) {
       {/* Mobile Navigation */}
       {mobileMenuOpen && (
         <div className="md:hidden border-t">
-          <nav className="container py-4 space-y-1">
+          <nav className="container px-4 py-4 space-y-1">
             {navItems.map((item) => {
               const Icon = item.icon;
               const isActive = pathname === item.href;

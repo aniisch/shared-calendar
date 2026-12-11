@@ -14,6 +14,8 @@ import {
   format,
   setHours,
   setMinutes,
+  startOfWeek,
+  endOfWeek,
 } from "date-fns";
 import { fr } from "date-fns/locale";
 
@@ -129,7 +131,12 @@ export function CalendarView() {
       case "month":
         return format(currentDate, "MMMM yyyy", { locale: fr });
       case "week":
-        return `Semaine du ${format(currentDate, "d MMMM yyyy", { locale: fr })}`;
+        {
+        // Du lundi au dimanche de la semaine affichée (comme WeekView)
+        const start = startOfWeek(currentDate, { weekStartsOn: 1 });
+        const end = endOfWeek(currentDate, { weekStartsOn: 1 });
+        return `${format(start, "d", { locale: fr })} – ${format(end, "d MMMM yyyy", { locale: fr })}`;
+      }
       case "day":
         return format(currentDate, "EEEE d MMMM yyyy", { locale: fr });
       case "year":
@@ -250,38 +257,50 @@ export function CalendarView() {
 
   return (
     <div className="space-y-4">
-      {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div className="flex items-center gap-2">
-          <h1 className="text-2xl font-bold capitalize">{getTitle()}</h1>
-          {isLoading && (
-            <div className="w-4 h-4 border-2 border-primary border-t-transparent rounded-full animate-spin" />
-          )}
+      {/* Header : sur mobile, titre + bouton « + » sur une ligne, puis
+          navigation et vues en dessous (rien ne doit élargir la page) */}
+      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+        <div className="flex items-center justify-between gap-2 min-w-0">
+          <div className="flex items-center gap-2 min-w-0">
+            <h1 className="text-xl sm:text-2xl font-bold capitalize truncate">{getTitle()}</h1>
+            {isLoading && (
+              <div className="w-4 h-4 shrink-0 border-2 border-primary border-t-transparent rounded-full animate-spin" />
+            )}
+          </div>
+          {/* Création (mobile) */}
+          <Button
+            size="icon"
+            className="lg:hidden shrink-0"
+            onClick={() => openCreateEvent()}
+            aria-label="Nouvel événement"
+          >
+            <Plus className="h-5 w-5" />
+          </Button>
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           {/* Navigation */}
           <div className="flex items-center gap-1">
-            <Button variant="outline" size="icon" onClick={goToPrevious}>
+            <Button variant="outline" size="icon" onClick={goToPrevious} aria-label="Précédent">
               <ChevronLeft className="h-4 w-4" />
             </Button>
             <Button variant="outline" onClick={goToToday}>
               Aujourd&apos;hui
             </Button>
-            <Button variant="outline" size="icon" onClick={goToNext}>
+            <Button variant="outline" size="icon" onClick={goToNext} aria-label="Suivant">
               <ChevronRight className="h-4 w-4" />
             </Button>
           </div>
 
-          {/* View Selector */}
-          <div className="flex items-center gap-1 border rounded-lg p-1">
+          {/* View Selector : 4 colonnes égales, pleine largeur sur mobile */}
+          <div className="grid grid-cols-4 gap-1 border rounded-lg p-1 w-full sm:w-auto">
             {(["month", "week", "day", "year"] as CalendarViewType[]).map((v) => (
               <Button
                 key={v}
                 variant={view === v ? "secondary" : "ghost"}
                 size="sm"
                 onClick={() => setView(v)}
-                className="capitalize"
+                className="capitalize px-2 sm:px-3"
               >
                 {v === "month" && "Mois"}
                 {v === "week" && "Semaine"}
@@ -291,10 +310,10 @@ export function CalendarView() {
             ))}
           </div>
 
-          {/* Create Event Button */}
-          <Button onClick={() => openCreateEvent()}>
+          {/* Création (écran large) */}
+          <Button className="hidden lg:inline-flex" onClick={() => openCreateEvent()}>
             <Plus className="h-4 w-4 mr-2" />
-            <span className="hidden sm:inline">Événement</span>
+            Événement
           </Button>
         </div>
       </div>
