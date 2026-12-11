@@ -23,8 +23,8 @@ model User {
   name          String?
   firstName     String?
   lastName      String?
-  image         String?   // Pour NextAuth (Google profile image)
-  avatar        String?   // Avatar custom uploadé
+  image         String? // Pour NextAuth (Google profile image)
+  avatar        String? // Avatar custom uploadé
 
   // Statut en temps réel
   currentStatus UserStatus @default(AVAILABLE)
@@ -52,7 +52,8 @@ model User {
   categories Category[]
 
   // Notifications
-  notifications Notification[]
+  notifications     Notification[]
+  pushSubscriptions PushSubscription[]
 
   // Invitations partenaire
   sentInvitations     PartnerInvitation[] @relation("InvitationSender")
@@ -255,12 +256,12 @@ model Event {
   color String?
 
   // Récurrence
-  isRecurring         Boolean  @default(false)
+  isRecurring         Boolean   @default(false)
   recurrenceRule      String?
   recurrenceEnd       DateTime?
   parentEventId       String?
-  parentEvent         Event?   @relation("RecurrenceInstances", fields: [parentEventId], references: [id], onDelete: Cascade)
-  recurrenceInstances Event[]  @relation("RecurrenceInstances")
+  parentEvent         Event?    @relation("RecurrenceInstances", fields: [parentEventId], references: [id], onDelete: Cascade)
+  recurrenceInstances Event[]   @relation("RecurrenceInstances")
 
   // Rappels
   reminders Reminder[]
@@ -311,8 +312,38 @@ model Reminder {
 
   createdAt DateTime @default(now())
 
+  deliveries ReminderDelivery[]
+
   @@index([eventId])
   @@index([sent])
+}
+
+// Un envoi de rappel par occurrence (les événements récurrents ont un rappel
+// par occurrence) : la contrainte unique empêche tout double envoi.
+model ReminderDelivery {
+  id              String   @id @default(cuid())
+  reminderId      String
+  reminder        Reminder @relation(fields: [reminderId], references: [id], onDelete: Cascade)
+  occurrenceStart DateTime
+  sentAt          DateTime @default(now())
+
+  @@unique([reminderId, occurrenceStart])
+}
+
+// Abonnement Web Push d'un appareil (un iPhone avec l'app installée = un
+// abonnement). endpoint : URL du service push d'Apple / Google / Mozilla.
+model PushSubscription {
+  id         String    @id @default(cuid())
+  userId     String
+  user       User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  endpoint   String    @unique
+  p256dh     String
+  auth       String
+  userAgent  String?
+  createdAt  DateTime  @default(now())
+  lastUsedAt DateTime?
+
+  @@index([userId])
 }
 
 enum ReminderType {

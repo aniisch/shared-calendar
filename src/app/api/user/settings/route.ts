@@ -12,7 +12,7 @@ const settingsSchema = z.object({
   defaultCalendarView: z.enum(["DAY", "WEEK", "MONTH", "YEAR"]).optional(),
   emailNotifications: z.boolean().optional(),
   pushNotifications: z.boolean().optional(),
-  reminderDefault: z.number().min(0).optional(),
+  reminderDefault: z.number().int().min(-1).max(10080).optional(), // -1 = aucun rappel
   shareLocationWithPartner: z.boolean().optional(),
   showBusyToPartner: z.boolean().optional(),
 });

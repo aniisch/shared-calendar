@@ -172,3 +172,26 @@ export function createRuleFromPreset(
       return null;
   }
 }
+
+/**
+ * Retrouve le préréglage d'interface correspondant à une règle enregistrée
+ * (pour réafficher « Toutes les semaines »… quand on modifie un événement).
+ */
+export function presetFromRule(ruleString: string | null | undefined): RecurrencePreset {
+  if (!ruleString) return "none";
+  try {
+    const rule = rrulestr(ruleString);
+    if (!(rule instanceof RRule)) return "custom";
+    const { freq, interval = 1, byweekday } = rule.origOptions;
+    const days = Array.isArray(byweekday) ? byweekday.length : byweekday ? 1 : 0;
+    if (freq === RRule.DAILY && interval === 1) return "daily";
+    if (freq === RRule.WEEKLY && days === 5 && interval === 1) return "weekdays";
+    if (freq === RRule.WEEKLY && days === 0 && interval === 1) return "weekly";
+    if (freq === RRule.WEEKLY && days === 0 && interval === 2) return "biweekly";
+    if (freq === RRule.MONTHLY && interval === 1) return "monthly";
+    if (freq === RRule.YEARLY && interval === 1) return "yearly";
+    return "custom";
+  } catch {
+    return "custom";
+  }
+}
