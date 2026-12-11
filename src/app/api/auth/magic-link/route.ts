@@ -13,7 +13,7 @@ export async function POST(request: NextRequest) {
     const result = magicLinkSchema.safeParse(body);
     if (!result.success) {
       return NextResponse.json(
-        { error: result.error.errors[0].message },
+        { error: result.error.issues[0].message },
         { status: 400 }
       );
     }
@@ -111,25 +111,11 @@ export async function GET(request: NextRequest) {
       return NextResponse.redirect(new URL("/login?error=TokenUsed", request.url));
     }
 
-    // Marquer le token comme utilisé
-    await prisma.token.update({
-      where: { id: magicToken.id },
-      data: { usedAt: new Date() },
-    });
-
-    // Trouver l'utilisateur
-    const user = await prisma.user.findUnique({
-      where: { email: magicToken.email },
-    });
-
-    if (!user) {
-      return NextResponse.redirect(new URL("/login?error=UserNotFound", request.url));
-    }
-
-    // Rediriger vers une page qui va gérer la connexion côté client
-    // Car signIn() ne fonctionne pas directement dans une route GET
+    // Le jeton n'est PAS consommé ici : la page de connexion le renvoie au
+    // provider "magic-link-callback", qui le vérifie et le consomme.
+    // (signIn() ne fonctionne pas directement dans une route GET)
     return NextResponse.redirect(
-      new URL(`/login?magicEmail=${encodeURIComponent(user.email)}&verified=true`, request.url)
+      new URL(`/login?magicToken=${encodeURIComponent(token)}`, request.url)
     );
   } catch (error) {
     console.error("Erreur validation magic link:", error);
