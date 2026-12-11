@@ -83,7 +83,7 @@ Un calendrier partagé moderne et élégant conçu spécialement pour les couple
 
 ### Backend
 - **Next.js API Routes**
-- **Prisma ORM** avec PostgreSQL
+- **Prisma ORM** avec SQLite (fichier local, sauvegarde quotidienne)
 - **NextAuth.js v5** pour l'authentification
 - **Nodemailer** pour les emails SMTP
 - **bcrypt** pour le hachage des mots de passe
@@ -94,7 +94,7 @@ Un calendrier partagé moderne et élégant conçu spécialement pour les couple
 
 ### Prérequis
 - Node.js 18+
-- PostgreSQL (ou compte [Neon](https://neon.tech))
+- Node.js 20.9+ (aucun serveur de base de données : SQLite)
 - Compte Google Cloud (pour OAuth)
 - Serveur SMTP (pour les emails)
 
@@ -117,7 +117,7 @@ Créer un fichier `.env.local` :
 
 ```env
 # Base de données
-DATABASE_URL="postgresql://user:password@host:5432/database?sslmode=require"
+DATABASE_URL="file:/chemin/absolu/vers/data/dev.db"
 
 # NextAuth
 NEXTAUTH_URL="http://localhost:3000"
@@ -240,7 +240,7 @@ NEXTAUTH_SECRET="nouveau-secret-genere"
 ### Sécurité
 - [ ] Générer un nouveau NEXTAUTH_SECRET (`openssl rand -base64 32`)
 - [ ] Vérifier que `.env` est dans `.gitignore`
-- [ ] DATABASE_URL avec SSL (`?sslmode=require`)
+- [ ] Sauvegarde quotidienne de `data/calendar.db` (`scripts/backup-db.mjs`)
 
 ---
 

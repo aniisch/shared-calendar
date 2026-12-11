@@ -356,10 +356,13 @@ DATABASE_URL="postgresql://..."
 - [ ] Notifs partenaire (event créé/modifié, todo assigné) en push en plus de la cloche ; préférences par type dans `/settings/notifications`
 
 ### Phase 15 : Base de données locale ⏳
-- [ ] Neon (cloud) → **SQLite** local (fichier hors `public/`, comme popote) — ou Postgres local si besoin
-- [ ] Retirer les annotations `@db.*` spécifiques à Postgres
-- [ ] Script de reprise des données Neon → SQLite, puis fermer la base Neon
-- [ ] Sauvegarde nocturne (cron, même logique que popote)
+- [x] Neon (cloud) → **SQLite** local : `data/calendar.db` (prod) et `data/dev.db` (dev), mode WAL, dossier `data/` en 700 et ignoré par git (11/12)
+- [x] Annotations `@db.Text` retirées ; tri des priorités de tâches par rang (SQLite trie les enums par ordre alphabétique) et échéances vides en dernier ; `docker-compose.yml` (Postgres) supprimé
+- [x] Reprise des données Neon → SQLite : 71 lignes, comparaison champ par champ identique, 0 clé étrangère cassée ; export gardé dans `data/neon-export-2026-12-11.json`
+- [ ] Fermer le projet Neon (par Anis, après ses tests) puis retirer la ligne `NEON_DATABASE_URL` des fichiers `.env`
+- [x] Script de sauvegarde `npm run db:backup` (`VACUUM INTO` + vérification, 7 dernières gardées dans `data/backups/`)
+- [ ] Lancer la sauvegarde chaque nuit (ligne cron à ajouter, avec accord d'Anis)
+- [ ] Prisma 7 quand `@auth/prisma-adapter` le supportera (corrige les 4 failles restantes de la CLI)
 
 ### Phase 16 : Remplacer Notion et n8n (sujet 1) ⏳
 - [ ] Tables : `Activity` (candidates : catégorie, budget, lieu, lien, faite ensemble), `WeeklyPlan` (semaine, activité, responsable : moi / partenaire / les deux, fait), `MonthlySurprise` (mois, responsable alterné auto, statut, notes cachées au partenaire), `CoupleMeeting` (mensuelle / exceptionnelle, compte-rendu), `Topic` (sujets à aborder, statut, suivi)
