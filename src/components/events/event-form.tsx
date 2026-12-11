@@ -1,14 +1,14 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import { useForm } from "react-hook-form";
+import { useForm, type Resolver } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { format } from "date-fns";
 import { fr } from "date-fns/locale";
-import { CalendarIcon, Loader2, Trash2, Repeat } from "lucide-react";
+import { CalendarIcon, Loader2, Trash2, Repeat, Bell } from "lucide-react";
 
-import { eventSchema, type EventInput } from "@/lib/validators";
-import { RECURRENCE_PRESETS, createRuleFromPreset, type RecurrencePreset } from "@/lib/recurrence";
+import { eventSchema, REMINDER_PRESETS, type EventInput } from "@/lib/validators";
+import { RECURRENCE_PRESETS, createRuleFromPreset, presetFromRule, type RecurrencePreset } from "@/lib/recurrence";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -98,7 +98,8 @@ export function EventForm({
     watch,
     reset,
   } = useForm<EventInput>({
-    resolver: zodResolver(eventSchema),
+    // Les champs date du formulaire sont déjà des Date (type de sortie du schéma)
+    resolver: zodResolver(eventSchema) as Resolver<EventInput>,
     defaultValues: {
       title: "",
       description: "",
@@ -125,6 +126,14 @@ export function EventForm({
   const watchStatus = watch("status");
   const watchCategoryId = watch("categoryId");
   const watchRecurrenceEnd = watch("recurrenceEnd");
+  const watchReminders = watch("reminders") ?? [];
+
+  const toggleReminder = (minutes: number) => {
+    const next = watchReminders.includes(minutes)
+      ? watchReminders.filter((m) => m !== minutes)
+      : [...watchReminders, minutes].sort((a, b) => a - b).slice(0, 5);
+    setValue("reminders", next);
+  };
 
   // Handle recurrence preset changes
   const handleRecurrenceChange = (preset: RecurrencePreset) => {
@@ -163,7 +172,9 @@ export function EventForm({
         isRecurring: defaultValues?.isRecurring || false,
         recurrenceRule: defaultValues?.recurrenceRule || null,
         recurrenceEnd: defaultValues?.recurrenceEnd || null,
+        reminders: defaultValues?.reminders ?? [],
       });
+      setRecurrencePreset(presetFromRule(defaultValues?.recurrenceRule));
     }
   }, [open, defaultValues, reset]);
 
@@ -464,7 +475,7 @@ export function EventForm({
                 <SelectValue placeholder="Ne pas répéter" />
               </SelectTrigger>
               <SelectContent>
-                {RECURRENCE_PRESETS.filter(p => p.value !== "custom").map((preset) => (
+                {RECURRENCE_PRESETS.filter(p => p.value !== "custom" || recurrencePreset === "custom").map((preset) => (
                   <SelectItem key={preset.value} value={preset.value}>
                     {preset.label}
                   </SelectItem>
@@ -516,6 +527,41 @@ export function EventForm({
               </Popover>
             </div>
           )}
+
+          {/* Rappels (notifications) */}
+          <div className="space-y-2">
+            <Label className="flex items-center gap-2">
+              <Bell className="h-4 w-4" />
+              Rappels
+            </Label>
+            <div className="flex flex-wrap gap-2" role="group" aria-label="Rappels">
+              {REMINDER_PRESETS.map((preset) => {
+                const active = watchReminders.includes(preset.value);
+                return (
+                  <button
+                    key={preset.value}
+                    type="button"
+                    aria-pressed={active}
+                    title={preset.long}
+                    onClick={() => toggleReminder(preset.value)}
+                    className={cn(
+                      "h-9 px-3 rounded-full border text-sm transition-colors",
+                      active
+                        ? "bg-primary text-primary-foreground border-primary"
+                        : "bg-background hover:bg-muted"
+                    )}
+                  >
+                    {preset.label}
+                  </button>
+                );
+              })}
+            </div>
+            <p className="text-xs text-muted-foreground">
+              {watchReminders.length === 0
+                ? "Aucun rappel"
+                : "Notification sur vos appareils" + (watchVisibility === "SHARED" ? " et ceux de votre partenaire" : "")}
+            </p>
+          </div>
 
           {/* Couleur personnalisée */}
           <div className="space-y-2">

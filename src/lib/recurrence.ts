@@ -61,10 +61,34 @@ export function getRecurrenceOccurrences(
 ): Date[] {
   try {
     const rule = rrulestr(ruleString, { dtstart: startDate });
-    return rule.between(rangeStart, rangeEnd, true).slice(0, maxOccurrences);
+    // L'itérateur s'arrête à maxOccurrences : on ne calcule jamais plus.
+    return rule.between(rangeStart, rangeEnd, true, (_date, i) => i < maxOccurrences);
   } catch (error) {
     console.error("Error parsing recurrence rule:", error);
     return [];
+  }
+}
+
+// Seules les options produites par l'interface sont acceptées : pas de
+// fréquence à l'heure/minute/seconde ni d'expansion BYHOUR/BYMINUTE…, qui
+// permettraient de générer des millions d'occurrences (déni de service).
+const ALLOWED_FREQS = new Set<number>([RRule.DAILY, RRule.WEEKLY, RRule.MONTHLY, RRule.YEARLY]);
+const ALLOWED_OPTIONS = new Set(["freq", "interval", "dtstart", "until", "count", "byweekday", "bymonthday", "wkst", "tzid"]);
+
+export function isAllowedRecurrenceRule(ruleString: string): boolean {
+  if (ruleString.length > 500) return false;
+  try {
+    const rule = rrulestr(ruleString);
+    if (!(rule instanceof RRule)) return false;
+    const options = rule.origOptions as Record<string, unknown>;
+    if (!ALLOWED_FREQS.has(options.freq as number)) return false;
+    const interval = (options.interval as number | undefined) ?? 1;
+    if (!Number.isInteger(interval) || interval < 1 || interval > 365) return false;
+    return Object.keys(options).every(
+      (key) => options[key] === undefined || options[key] === null || ALLOWED_OPTIONS.has(key)
+    );
+  } catch {
+    return false;
   }
 }
 
@@ -146,5 +170,28 @@ export function createRuleFromPreset(
       });
     default:
       return null;
+  }
+}
+
+/**
+ * Retrouve le préréglage d'interface correspondant à une règle enregistrée
+ * (pour réafficher « Toutes les semaines »… quand on modifie un événement).
+ */
+export function presetFromRule(ruleString: string | null | undefined): RecurrencePreset {
+  if (!ruleString) return "none";
+  try {
+    const rule = rrulestr(ruleString);
+    if (!(rule instanceof RRule)) return "custom";
+    const { freq, interval = 1, byweekday } = rule.origOptions;
+    const days = Array.isArray(byweekday) ? byweekday.length : byweekday ? 1 : 0;
+    if (freq === RRule.DAILY && interval === 1) return "daily";
+    if (freq === RRule.WEEKLY && days === 5 && interval === 1) return "weekdays";
+    if (freq === RRule.WEEKLY && days === 0 && interval === 1) return "weekly";
+    if (freq === RRule.WEEKLY && days === 0 && interval === 2) return "biweekly";
+    if (freq === RRule.MONTHLY && interval === 1) return "monthly";
+    if (freq === RRule.YEARLY && interval === 1) return "yearly";
+    return "custom";
+  } catch {
+    return "custom";
   }
 }

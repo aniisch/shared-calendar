@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import { useForm } from "react-hook-form";
+import { useForm, type Resolver } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { format } from "date-fns";
 import { fr } from "date-fns/locale";
@@ -86,7 +86,8 @@ export function TodoForm({
     watch,
     reset,
   } = useForm<TodoInput>({
-    resolver: zodResolver(todoSchema),
+    // Les champs date du formulaire sont déjà des Date (type de sortie du schéma)
+    resolver: zodResolver(todoSchema) as Resolver<TodoInput>,
     defaultValues: {
       title: "",
       description: "",

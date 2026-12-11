@@ -1,23 +1,32 @@
 import { NextRequest, NextResponse } from "next/server";
 import { nanoid } from "nanoid";
 import { prisma } from "@/lib/prisma";
+import { AUTH_LIMITS, getClientIp, rateLimit, tooManyRequests } from "@/lib/security";
 import { forgotPasswordSchema } from "@/lib/validators";
 import { sendPasswordResetEmail } from "@/lib/mail";
 
 export async function POST(request: NextRequest) {
   try {
+    const { limit, windowMs } = AUTH_LIMITS.email;
+    if (!rateLimit(`forgot:ip:${getClientIp(request.headers)}`, limit, windowMs)) {
+      return tooManyRequests();
+    }
+
     const body = await request.json();
 
     // Validation
     const result = forgotPasswordSchema.safeParse(body);
     if (!result.success) {
       return NextResponse.json(
-        { error: result.error.errors[0].message },
+        { error: result.error.issues[0].message },
         { status: 400 }
       );
     }
 
     const { email } = result.data;
+    if (!rateLimit(`forgot:email:${email.toLowerCase()}`, AUTH_LIMITS.email.limit, AUTH_LIMITS.email.windowMs)) {
+      return tooManyRequests();
+    }
 
     // Trouver l'utilisateur
     const user = await prisma.user.findUnique({

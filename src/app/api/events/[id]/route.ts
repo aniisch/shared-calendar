@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
+import { canUseCategory, forbiddenCategory, toBusyOnlyEvent } from "@/lib/security";
 import { eventSchema } from "@/lib/validators";
 import { notifyEventUpdated, notifyEventDeleted } from "@/lib/notifications";
 
@@ -63,12 +64,7 @@ export async function GET(
             { status: 403 }
           );
         case "BUSY_ONLY":
-          return NextResponse.json({
-            ...event,
-            title: "Occupé(e)",
-            description: null,
-            location: null,
-          });
+          return NextResponse.json(toBusyOnlyEvent(event));
       }
     }
 
@@ -131,6 +127,10 @@ export async function PUT(
 
     const data = validationResult.data;
 
+    if (!(await canUseCategory(data.categoryId, session.user.id))) {
+      return forbiddenCategory();
+    }
+
     // Mettre à jour l'événement
     const event = await prisma.event.update({
       where: { id },
@@ -148,6 +148,14 @@ export async function PUT(
         isRecurring: data.isRecurring,
         recurrenceRule: data.recurrenceRule,
         recurrenceEnd: data.recurrenceEnd,
+        // Rappels fournis : on remplace l'ensemble (les envois déjà faits
+        // partent avec, en cascade)
+        ...(data.reminders !== undefined && {
+          reminders: {
+            deleteMany: {},
+            create: [...new Set(data.reminders)].map((time) => ({ time, type: "NOTIFICATION" as const })),
+          },
+        }),
       },
       include: {
         category: true,

@@ -54,6 +54,16 @@ export async function DELETE() {
           assigneeId: null,
         },
       }),
+      // Retirer toute assignation de tâche entre les deux comptes
+      prisma.todo.updateMany({
+        where: {
+          OR: [
+            { ownerId: session.user.id, assigneeId: partnerId },
+            { ownerId: partnerId, assigneeId: session.user.id },
+          ],
+        },
+        data: { assigneeId: null },
+      }),
       // Optionnel: Mettre les événements partagés en privé
       prisma.event.updateMany({
         where: {

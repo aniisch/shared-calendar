@@ -1,17 +1,23 @@
 import { NextRequest, NextResponse } from "next/server";
 import bcrypt from "bcryptjs";
 import { prisma } from "@/lib/prisma";
+import { AUTH_LIMITS, getClientIp, rateLimit, tooManyRequests } from "@/lib/security";
 import { resetPasswordSchema } from "@/lib/validators";
 
 export async function POST(request: NextRequest) {
   try {
+    const { limit, windowMs } = AUTH_LIMITS.token;
+    if (!rateLimit(`reset:ip:${getClientIp(request.headers)}`, limit, windowMs)) {
+      return tooManyRequests();
+    }
+
     const body = await request.json();
 
     // Validation
     const result = resetPasswordSchema.safeParse(body);
     if (!result.success) {
       return NextResponse.json(
-        { error: result.error.errors[0].message },
+        { error: result.error.issues[0].message },
         { status: 400 }
       );
     }
@@ -55,6 +61,18 @@ export async function POST(request: NextRequest) {
       );
     }
 
+    // Consommer le jeton de façon atomique (un seul usage)
+    const consumed = await prisma.token.updateMany({
+      where: { id: resetToken.id, usedAt: null },
+      data: { usedAt: new Date() },
+    });
+    if (consumed.count !== 1) {
+      return NextResponse.json(
+        { error: "Ce lien a déjà été utilisé" },
+        { status: 400 }
+      );
+    }
+
     // Hasher le nouveau mot de passe
     const hashedPassword = await bcrypt.hash(password, 12);
 
@@ -62,12 +80,6 @@ export async function POST(request: NextRequest) {
     await prisma.user.update({
       where: { email: resetToken.email },
       data: { password: hashedPassword },
-    });
-
-    // Marquer le token comme utilisé
-    await prisma.token.update({
-      where: { id: resetToken.id },
-      data: { usedAt: new Date() },
     });
 
     return NextResponse.json({

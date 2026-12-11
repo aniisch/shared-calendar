@@ -31,6 +31,14 @@ export interface CalendarEvent {
   category: EventCategory | null;
   owner: EventOwner;
   ownerId: string;
+  isRecurring?: boolean;
+  recurrenceRule?: string | null;
+  recurrenceEnd?: Date | string | null;
+  reminders?: { time: number }[];
+  // Occurrence d'un événement récurrent : id et dates de la série
+  seriesId?: string;
+  seriesStartDate?: Date | string;
+  seriesEndDate?: Date | string;
 }
 
 interface EventCardProps {
