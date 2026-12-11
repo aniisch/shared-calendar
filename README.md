@@ -1,10 +1,12 @@
 # Calendrier Couple
 
-Un calendrier partagé moderne et élégant conçu spécialement pour les couples. Gérez vos événements, tâches et planning à deux en toute simplicité.
+Un calendrier partagé moderne et élégant conçu spécialement pour les couples. Gérez vos événements, tâches et planning à deux, planifiez vos activités et vos surprises, et recevez vos rappels sur votre téléphone. L'app s'installe sur l'écran d'accueil (iPhone et Android) et toutes les données restent sur votre serveur.
 
-![Next.js](https://img.shields.io/badge/Next.js-14-black?style=flat-square&logo=next.js)
+![Next.js](https://img.shields.io/badge/Next.js-16-black?style=flat-square&logo=next.js)
+![React](https://img.shields.io/badge/React-19-61DAFB?style=flat-square&logo=react)
 ![TypeScript](https://img.shields.io/badge/TypeScript-5-blue?style=flat-square&logo=typescript)
-![Prisma](https://img.shields.io/badge/Prisma-ORM-2D3748?style=flat-square&logo=prisma)
+![Prisma](https://img.shields.io/badge/Prisma-SQLite-2D3748?style=flat-square&logo=prisma)
+![PWA](https://img.shields.io/badge/PWA-Web%20Push-5A0FC8?style=flat-square&logo=pwa)
 ![TailwindCSS](https://img.shields.io/badge/TailwindCSS-3-38B2AC?style=flat-square&logo=tailwind-css)
 
 ---
@@ -27,7 +29,7 @@ Un calendrier partagé moderne et élégant conçu spécialement pour les couple
   - `Partagé` - Visible avec tous les détails
   - `Occupé` - Visible comme "Occupé" sans détails
 - **Récurrence avancée** : Quotidien, Hebdomadaire, Bi-hebdomadaire, Mensuel, Annuel, Jours ouvrés
-- **Rappels configurables** : 5min, 15min, 30min, 1h, 2h, 1 jour, 2 jours, 1 semaine avant
+- **Rappels** envoyés en notification push (voir ci-dessous)
 - Catégories personnalisées avec couleurs
 - Historique complet des modifications
 
@@ -45,11 +47,19 @@ Un calendrier partagé moderne et élégant conçu spécialement pour les couple
 - Assignation de tâches au partenaire
 - Conversion de tâche en événement calendrier
 
-### Notifications
-- Notifications in-app en temps réel
-- Badge compteur de non-lus
-- Alertes pour événements, tâches et actions partenaire
-- Notifications email configurables
+### Espace « Nous »
+- **Semaine** : planifier une activité à deux ; une date crée l'événement dans le calendrier commun, avec rappel
+- **Surprise du mois** : l'un prépare une activité pour l'autre, à tour de rôle (le tour est proposé automatiquement) ; l'activité et les notes restent secrètes pour celui qui la reçoit
+- **Idées** : activités à piocher (catégorie, budget, lieu, lien), cochées « faites ensemble » une fois réalisées
+- **Réunions de couple** : mensuelles ou exceptionnelles, avec compte-rendu et sujets abordés / résolus
+- **Sujets** : les sujets importants à aborder, avec priorité, statut et actions décidées
+
+### Notifications et rappels
+- **App installable** (PWA) : sur iPhone, Partager → « Sur l'écran d'accueil »
+- **Notifications push** sur chaque appareil activé (Paramètres → Notifications), avec bouton de test
+- **Rappels** choisis dans chaque événement (au début, 5 min, 15 min, 30 min, 1 h, 2 h, la veille, 1 semaine), récurrences comprises ; le rappel par défaut est réglable
+- Les rappels d'un événement partagé arrivent aussi chez le partenaire
+- Activité du partenaire (événement partagé, tâche assignée…) en notification et dans la cloche, avec badge de non-lus
 
 ### Paramètres Personnalisables
 - **Profil** : Nom, prénom, avatar
@@ -70,8 +80,8 @@ Un calendrier partagé moderne et élégant conçu spécialement pour les couple
 ## Stack Technique
 
 ### Frontend
-- **Next.js 14** (App Router)
-- **React 18** avec Server Components
+- **Next.js 16** (App Router)
+- **React 19**
 - **TypeScript** pour la sécurité des types
 - **TailwindCSS** pour le styling
 - **shadcn/ui** pour les composants UI
@@ -85,16 +95,19 @@ Un calendrier partagé moderne et élégant conçu spécialement pour les couple
 - **Next.js API Routes**
 - **Prisma ORM** avec SQLite (fichier local, sauvegarde quotidienne)
 - **NextAuth.js v5** pour l'authentification
-- **Nodemailer** pour les emails SMTP
+- **web-push** (VAPID) pour les notifications, service worker `public/sw.js`
+- **Rappels** envoyés chaque minute par le serveur Next.js lui-même (`src/instrumentation.ts`), sans cron ni service externe
+- **Nodemailer** pour les emails SMTP (connexion et invitation uniquement)
 - **bcrypt** pour le hachage des mots de passe
+- Sécurité : limitation des tentatives de connexion, liste d'emails autorisés, en-têtes de sécurité, jetons à usage unique
 
 ---
 
 ## Installation
 
 ### Prérequis
-- Node.js 18+
 - Node.js 20.9+ (aucun serveur de base de données : SQLite)
+- HTTPS en production (obligatoire pour les notifications push et l'installation sur iPhone)
 - Compte Google Cloud (pour OAuth)
 - Serveur SMTP (pour les emails)
 
@@ -113,7 +126,7 @@ npm install
 
 ### 3. Configurer les variables d'environnement
 
-Créer un fichier `.env.local` :
+Copier `.env.example` en `.env` et le compléter :
 
 ```env
 # Base de données
@@ -137,7 +150,11 @@ EMAIL_FROM="Calendrier Couple <noreply@votre-domaine.com>"
 
 # Restriction d'accès (emails autorisés, séparés par des virgules)
 ALLOWED_EMAILS="email1@example.com,email2@example.com"
-MAX_USERS="2"
+
+# Notifications push : générer les clés avec `npx web-push generate-vapid-keys`
+VAPID_PUBLIC_KEY="..."
+VAPID_PRIVATE_KEY="..."   # ne jamais la publier
+VAPID_SUBJECT="mailto:vous@votre-domaine.com"
 ```
 
 ### 4. Initialiser la base de données
@@ -181,6 +198,7 @@ src/
 │   ├── (dashboard)/         # Pages protégées
 │   │   ├── calendar/        # Calendrier principal
 │   │   ├── todos/           # Liste des tâches
+│   │   ├── nous/            # Espace « Nous » (semaine, surprise, idées, réunions, sujets)
 │   │   └── settings/        # Paramètres utilisateur
 │   └── api/                 # API Routes
 │       ├── auth/            # Authentification
@@ -189,6 +207,8 @@ src/
 │       ├── categories/      # CRUD catégories
 │       ├── notifications/   # Notifications
 │       ├── partner/         # Système partenaire
+│       ├── nous/            # Espace « Nous »
+│       ├── push/            # Abonnements aux notifications push
 │       └── user/            # Profil utilisateur
 ├── components/
 │   ├── ui/                  # Composants shadcn/ui
@@ -197,12 +217,14 @@ src/
 │   ├── todos/               # Composants tâches
 │   ├── notifications/       # Notifications
 │   ├── partner/             # Partenaire
+│   ├── nous/                # Espace « Nous »
 │   ├── auth/                # Formulaires auth
 │   ├── layout/              # Header, navigation
 │   └── providers/           # Context providers
 ├── hooks/                   # Hooks React Query
-├── lib/                     # Utilitaires (auth, prisma, mail, recurrence, etc.)
-└── middleware.ts            # Protection des routes
+├── lib/                     # auth, prisma, mail, push, rappels, sécurité, récurrence…
+├── instrumentation.ts       # Démarre l'envoi des rappels
+└── proxy.ts                 # Protection des routes (ex-middleware)
 ```
 
 ---
@@ -215,6 +237,9 @@ src/
 | `npm run build` | Build de production |
 | `npm run start` | Lancer en production |
 | `npm run lint` | Vérification ESLint |
+| `npm run db:backup` | Copie vérifiée de la base dans `data/backups/` (7 gardées) |
+| `node scripts/make-icons.mjs` | Régénère les icônes de l'app depuis `public/brand/logo-source.jpg` |
+| `npx tsx scripts/import-notion.ts <fichier.json>` | Import unique d'un export Notion dans l'espace « Nous » |
 
 | Prisma | Description |
 |--------|-------------|
@@ -240,17 +265,25 @@ NEXTAUTH_SECRET="nouveau-secret-genere"
 ### Sécurité
 - [ ] Générer un nouveau NEXTAUTH_SECRET (`openssl rand -base64 32`)
 - [ ] Vérifier que `.env` est dans `.gitignore`
-- [ ] Sauvegarde quotidienne de `data/calendar.db` (`scripts/backup-db.mjs`)
+- [ ] Sauvegarde quotidienne de `data/calendar.db` (`npm run db:backup` en cron)
+- [ ] Dossier `data/` lisible par le seul utilisateur du serveur (base, sauvegardes)
+
+### Notifications
+- [ ] Clés VAPID générées et présentes dans l'environnement de production
+- [ ] Site servi en HTTPS, puis sur chaque téléphone : installer l'app et activer les notifications
 
 ---
 
 ## Roadmap
 
-### Synchronisation Google Calendar
-- [ ] Connexion OAuth2 avec scopes Calendar
-- [ ] Import des événements Google vers l'application
-- [ ] Export des événements vers Google Calendar
-- [ ] Synchronisation bidirectionnelle en temps réel
+### Synchronisation Google Calendar (dans les deux sens)
+- [ ] Autorisation Google par compte, calendrier cible au choix
+- [ ] Envoi des événements de l'app vers Google (visibilité respectée)
+- [ ] Lecture incrémentale des changements Google
+
+### Idées de sorties à Paris
+- [ ] Collecte quotidienne (open data « Que Faire à Paris », flux RSS), triée par catégories
+- [ ] « Ajouter aux idées » ou « Planifier » en un clic, partage de liens depuis le téléphone
 
 ### Import Intelligent d'Événements
 - [ ] Parser emails Doctolib (rendez-vous médicaux)
@@ -260,8 +293,8 @@ NEXTAUTH_SECRET="nouveau-secret-genere"
 - [ ] Détection automatique via IA
 
 ### Autres Améliorations
-- [ ] PWA (Progressive Web App)
-- [ ] Notifications push navigateur
+- [x] PWA (app installable)
+- [x] Notifications push et rappels
 - [ ] Mode hors-ligne avec synchronisation
 - [ ] Widget calendrier pour bureau
 - [ ] Export ICS/iCal
