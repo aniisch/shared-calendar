@@ -29,6 +29,15 @@ function describeDelay(minutes: number): string {
   return days === 7 ? "Dans une semaine" : `Dans ${days} jour${days > 1 ? "s" : ""}`;
 }
 
+/** Journée entière : « Aujourd'hui », « Demain », « Dans 3 jours » (jours calendaires, heure de Paris). */
+function describeDayDelay(occurrence: Date, now: Date): string {
+  const key = (d: Date) => new Intl.DateTimeFormat("en-CA", { timeZone: TZ }).format(d); // AAAA-MM-JJ
+  const days = Math.round((Date.parse(key(occurrence)) - Date.parse(key(now))) / (24 * 60 * 60 * 1000));
+  if (days <= 0) return "Aujourd'hui";
+  if (days === 1) return "Demain";
+  return days === 7 ? "Dans une semaine" : `Dans ${days} jours`;
+}
+
 type ReminderWithEvent = Prisma.ReminderGetPayload<{
   include: { event: { include: { owner: { select: { id: true; partnerId: true } } } } };
 }>;
@@ -98,7 +107,8 @@ export async function processDueReminders(now = new Date()): Promise<number> {
       const when = event.isAllDay
         ? dayFmt.format(occurrence)
         : `${dayFmt.format(occurrence)} à ${timeFmt.format(occurrence)}`;
-      const body = [describeDelay(reminder.time), when, event.location].filter(Boolean).join(" · ");
+      const delay = event.isAllDay ? describeDayDelay(occurrence, now) : describeDelay(reminder.time);
+      const body = [delay, when, event.location].filter(Boolean).join(" · ");
 
       for (const userId of recipients) {
         const settings = await prisma.userSettings.findUnique({

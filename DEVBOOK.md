@@ -39,7 +39,7 @@ Guide de développement complet avec toutes les étapes d'implémentation.
 | 10 | Paramètres | ✅ Complété |
 | 11 | Optimisation & Finition | ✅ Complété |
 | 12 | Déploiement | ⏳ À faire |
-| 13–18 | Refonte décembre 2026 (voir plan) | ⏳ En cours |
+| 13–18 | Refonte décembre 2026 (voir plan) | ⏳ En cours (13–15 ✅, 16 en bascule) |
 
 ---
 
@@ -370,11 +370,15 @@ DATABASE_URL="postgresql://..."
 - [ ] Prisma 7 quand `@auth/prisma-adapter` le supportera (corrige les 4 failles restantes de la CLI)
 
 ### Phase 16 : Remplacer Notion et n8n (sujet 1) ⏳
-- [ ] Tables : `Activity` (candidates : catégorie, budget, lieu, lien, faite ensemble), `WeeklyPlan` (semaine, activité, responsable : moi / partenaire / les deux, fait), `MonthlySurprise` (mois, responsable alterné auto, statut, notes cachées au partenaire), `CoupleMeeting` (mensuelle / exceptionnelle, compte-rendu), `Topic` (sujets à aborder, statut, suivi)
-- [ ] Écrans : onglet « Nous » (activités, semaine, surprise du mois, réunions, sujets)
-- [ ] Planifier une activité ou une réunion → crée l'événement partagé + rappels (remplace n8n → Google Calendar)
-- [ ] Import unique depuis Notion (activités candidates, historique semaines et mois, réunions, sujets)
-- [ ] Bascule : vérifier une semaine en parallèle, puis désactiver le workflow n8n « 🏠 Couple » (avec accord d'Anis)
+- [x] Tables `Activity`, `WeeklyPlan`, `MonthlySurprise`, `CoupleMeeting`, `Topic` (partagées entre partenaires : créateur ∈ {moi, partenaire} ; responsable null = les deux ; `notionId` pour l'import)
+- [x] API `/api/nous/{context,activities,weekly,surprises,meetings,topics}` : personnes limitées aux deux partenaires, activités et sujets limités au couple
+- [x] Surprise du mois **secrète** : activité et notes masquées pour celui qui ne la prépare pas, modification réservée au responsable, tour de rôle proposé automatiquement
+- [x] Onglet « Nous » (Semaine, Surprise, Idées, Réunions, Sujets), adapté au mobile ; bouton « Planifier » depuis une idée
+- [x] Une ligne datée crée l'événement partagé (titre de la surprise sans l'activité, comme n8n), avec rappel (la veille à 9 h, ou 1 h avant + la veille) et notification au partenaire ; date retirée ou ligne supprimée = événement supprimé
+- [x] Rappels « journée entière » formulés « Demain / Dans N jours »
+- [x] Import Notion (11/12) : 18 idées, 11 sujets, 2 réunions (planning semaine et surprises vides dans Notion) — `scripts/import-notion.ts`, relançable sans doublon, export dans `data/`
+- [ ] Bascule : une semaine en parallèle (saisir les nouveautés dans l'app), puis désactiver le workflow n8n « 🏠 Couple » (avec accord d'Anis) et révoquer le jeton Home Assistant qu'il contient en clair
+- [ ] Plus tard : modifier un événement lié depuis le calendrier renvoie vers l'onglet « Nous » (aujourd'hui seul « Nous » met à jour l'événement)
 
 ### Phase 17 : Idées du moment à Paris (sujet 2) ⏳
 - [ ] Récupération quotidienne : API open data **Que Faire à Paris** (JSON, sans clé) + flux RSS **Sortiraparis** ; table `Idea` (source, lien, dates, lieu, prix, tags), sans doublons
