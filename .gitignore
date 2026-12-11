@@ -93,3 +93,7 @@ Thumbs.db
 # ===========================================
 public/sw.js
 public/workbox-*.js
+
+# Local secrets / old standalone build on the server
+.env.production
+/server.js
