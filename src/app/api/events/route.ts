@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
+import { canUseCategory, forbiddenCategory, toBusyOnlyEvent } from "@/lib/security";
 import { eventSchema } from "@/lib/validators";
 import { startOfDay, endOfDay, startOfMonth, endOfMonth, startOfWeek, endOfWeek, addMilliseconds, differenceInMilliseconds } from "date-fns";
 import { notifyEventCreated } from "@/lib/notifications";
@@ -25,6 +26,9 @@ export async function GET(request: NextRequest) {
 
     // Date de référence
     const referenceDate = dateStr ? new Date(dateStr) : new Date();
+    if (Number.isNaN(referenceDate.getTime())) {
+      return NextResponse.json({ error: "Date invalide" }, { status: 400 });
+    }
 
     // Calculer la plage de dates selon la vue
     let startDate: Date;
@@ -148,12 +152,7 @@ export async function GET(request: NextRequest) {
         case "SHARED":
           return event; // Tout visible
         case "BUSY_ONLY":
-          return {
-            ...event,
-            title: "Occupé(e)",
-            description: null,
-            location: null,
-          };
+          return toBusyOnlyEvent(event);
         case "PRIVATE":
         default:
           return null; // Ne pas afficher
@@ -195,6 +194,10 @@ export async function POST(request: NextRequest) {
     }
 
     const data = validationResult.data;
+
+    if (!(await canUseCategory(data.categoryId, session.user.id))) {
+      return forbiddenCategory();
+    }
 
     // Créer l'événement
     const event = await prisma.event.create({

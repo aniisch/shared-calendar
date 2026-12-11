@@ -1,4 +1,5 @@
 import nodemailer from "nodemailer";
+import { escapeHtml } from "./security";
 
 // Configuration du transporteur SMTP
 const transporter = nodemailer.createTransport({
@@ -185,11 +186,16 @@ export async function sendPartnerInvitationEmail(
   token: string,
   message?: string
 ) {
-  const inviteUrl = `${BASE_URL}/partner/invite/${token}`;
+  const inviteUrl = `${BASE_URL}/partner/invite/${encodeURIComponent(token)}`;
+  // Le nom et le message sont saisis par un utilisateur : les échapper avant
+  // de les insérer dans le HTML de l'email.
+  const subjectName = senderName;
+  senderName = escapeHtml(senderName);
+  message = message ? escapeHtml(message) : message;
 
   return sendEmail({
     to: email,
-    subject: `${senderName} vous invite à partager un calendrier`,
+    subject: `${subjectName} vous invite à partager un calendrier`,
     html: `
       <!DOCTYPE html>
       <html>

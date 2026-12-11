@@ -341,10 +341,12 @@ DATABASE_URL="postgresql://..."
 - [x] next-auth 5.0.0-beta.32 (compatible Next 16 ; `overrides` npm pour son peer nodemailer)
 - [ ] Prisma : 6.19 pour l'instant (`@auth/prisma-adapter` ne supporte pas encore Prisma 7) → passage à 7 avec SQLite en phase 15 ; les 4 failles restantes de `npm audit` viennent de la CLI Prisma 6
 - [x] zod 4, nodemailer 10, @hookform/resolvers 5, ESLint 9 (config plate), radix/react-query à jour : 48 failles → 4 (CLI Prisma)
-- [ ] Relire les routes API : contrôle `auth()` partout, routes publiques du middleware (`/api/partner/invite` est public par préfixe)
-- [ ] PM2 `calendar` (`npm start` écoute sur `PORT` ou **3085**) + `pm2 save`, route Cloudflare (par Anis)
+- [x] Relecture sécurité des routes API (11/12) : partenaire relu en base à chaque requête (dissociation immédiate, `partnerId` non modifiable par le client), événements « Occupé » sans catégorie/couleur/récurrence, catégories vérifiées, récurrences limitées (anti-DoS), limitation de débit sur connexion et emails, jetons consommés atomiquement, redirection après connexion limitée au site, emails échappés, en-têtes de sécurité, `/api/partner/invite` privé
+- [x] Déploiement de test sur le réseau local : PM2 `calendar` sur 3085, `.env.production.local` → `http://192.168.1.29:3085` (11/12, pas de `pm2 save`)
+- [ ] Tester l'existant en local (Anis)
+- [ ] Mise en ligne : supprimer `.env.production.local`, `pm2 save`, route Cloudflare (par Anis)
 - [ ] Repasser en erreur les règles `react-hooks/set-state-in-effect` et `immutability` (en avertissement, voir `eslint.config.mjs`)
-- [ ] Changer `NEXTAUTH_SECRET` (l'ancien build était en ligne avec la faille)
+- [x] `NEXTAUTH_SECRET` changé (11/12, `.env` et `.env.production`)
 
 ### Phase 14 : Logo, PWA et notifications push ⏳
 - [ ] Icônes depuis `public/brand/logo-source.jpg` (coins remplis : favicon, apple-touch-icon 180, 192/512 + maskable)

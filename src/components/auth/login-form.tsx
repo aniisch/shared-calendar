@@ -12,6 +12,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { loginSchema, type LoginInput } from "@/lib/validators";
+import { safeCallbackUrl } from "@/lib/utils";
 
 // Composant pour gérer la connexion automatique via magic link
 export function MagicLinkAutoLogin() {
@@ -46,7 +47,7 @@ export function MagicLinkAutoLogin() {
 export function LoginForm() {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const callbackUrl = searchParams.get("callbackUrl") || "/calendar";
+  const callbackUrl = safeCallbackUrl(searchParams.get("callbackUrl"));
 
   const [isLoading, setIsLoading] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
@@ -70,7 +71,9 @@ export function LoginForm() {
       });
 
       if (result?.error) {
-        toast.error(result.error);
+        toast.error(
+          "Email ou mot de passe incorrect, email non vérifié, ou trop de tentatives."
+        );
       } else {
         toast.success("Connexion réussie !");
         router.push(callbackUrl);
@@ -234,7 +237,7 @@ export function MagicLinkForm() {
 export function GoogleButton() {
   const [isLoading, setIsLoading] = useState(false);
   const searchParams = useSearchParams();
-  const callbackUrl = searchParams.get("callbackUrl") || "/calendar";
+  const callbackUrl = safeCallbackUrl(searchParams.get("callbackUrl"));
 
   const handleGoogleSignIn = async () => {
     setIsLoading(true);
