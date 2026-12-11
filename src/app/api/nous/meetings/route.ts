@@ -1,20 +1,20 @@
 import { prisma } from "@/lib/prisma";
 import { coupleMeetingSchema } from "@/lib/validators";
-import { badPerson, isCouplePerson, parseBody, requireCouple, serverError, syncMeetingEvent, type CoupleContext } from "@/lib/nous";
+import { badPerson, isCouplePerson, parseBody, requireCouple, serverError, syncMeetingEvent } from "@/lib/nous";
 
+// Ordre du jour : activités (avec la date planifiée) et discussions
 const meetingInclude = {
-  topicsDiscussed: { select: { id: true, title: true } },
-  topicsResolved: { select: { id: true, title: true } },
-} as const;
+  items: {
+    orderBy: { position: "asc" as const },
+    include: {
+      activity: { select: { id: true, title: true, location: true, doneTogether: true } },
+      topic: { select: { id: true, title: true, priority: true, status: true } },
+      event: { select: { id: true, startDate: true, isAllDay: true } },
+    },
+  },
+};
 
-/** Ne garde que les sujets du couple. */
-async function coupleTopicIds(ctx: CoupleContext, ids: string[] | undefined) {
-  if (!ids?.length) return [];
-  const topics = await prisma.topic.findMany({ where: { id: { in: ids }, createdById: { in: ctx.ids } }, select: { id: true } });
-  return topics.map((t) => ({ id: t.id }));
-}
-
-// GET /api/nous/meetings - Réunions de couple
+// GET /api/nous/meetings - Réunions de couple avec leur ordre du jour
 export async function GET() {
   const ctx = await requireCouple();
   if (ctx instanceof Response) return ctx;
@@ -26,7 +26,7 @@ export async function GET() {
   return Response.json(meetings);
 }
 
-// POST /api/nous/meetings
+// POST /api/nous/meetings - Préparer une réunion
 export async function POST(request: Request) {
   try {
     const ctx = await requireCouple();
@@ -34,16 +34,7 @@ export async function POST(request: Request) {
     const data = await parseBody(request, coupleMeetingSchema);
     if (data instanceof Response) return data;
     if (!isCouplePerson(ctx, data.organizerId)) return badPerson();
-    const { topicsDiscussedIds, topicsResolvedIds, ...fields } = data;
-
-    const meeting = await prisma.coupleMeeting.create({
-      data: {
-        ...fields,
-        createdById: ctx.userId,
-        topicsDiscussed: { connect: await coupleTopicIds(ctx, topicsDiscussedIds) },
-        topicsResolved: { connect: await coupleTopicIds(ctx, topicsResolvedIds) },
-      },
-    });
+    const meeting = await prisma.coupleMeeting.create({ data: { ...data, createdById: ctx.userId } });
     await syncMeetingEvent(meeting.id, ctx);
     return Response.json(await prisma.coupleMeeting.findUnique({ where: { id: meeting.id }, include: meetingInclude }), { status: 201 });
   } catch (error) {

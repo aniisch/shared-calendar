@@ -9,6 +9,7 @@ export async function GET() {
   const topics = await prisma.topic.findMany({
     where: { createdById: { in: ctx.ids } },
     orderBy: [{ createdAt: "desc" }],
+    include: { meetingItems: { where: { meeting: { status: { not: "DONE" } } }, select: { id: true, meetingId: true } } },
   });
   return Response.json(topics);
 }

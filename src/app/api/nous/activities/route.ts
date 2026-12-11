@@ -9,6 +9,17 @@ export async function GET() {
   const activities = await prisma.activity.findMany({
     where: { createdById: { in: ctx.ids } },
     orderBy: [{ doneTogether: "asc" }, { createdAt: "desc" }],
+    include: {
+      // Prochaine date planifiée (événement à venir)
+      plannedEvents: {
+        where: { endDate: { gte: new Date() } },
+        orderBy: { startDate: "asc" },
+        take: 1,
+        select: { id: true, startDate: true, isAllDay: true },
+      },
+      // À l'ordre du jour d'une réunion pas encore close
+      meetingItems: { where: { meeting: { status: { not: "DONE" } } }, select: { id: true, meetingId: true } },
+    },
   });
   return Response.json(activities);
 }

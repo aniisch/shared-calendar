@@ -48,11 +48,11 @@ Un calendrier partagé moderne et élégant conçu spécialement pour les couple
 - Conversion de tâche en événement calendrier
 
 ### Espace « Nous »
-- **Semaine** : planifier une activité à deux ; une date crée l'événement dans le calendrier commun, avec rappel
-- **Surprise du mois** : l'un prépare une activité pour l'autre, à tour de rôle (le tour est proposé automatiquement) ; l'activité et les notes restent secrètes pour celui qui la reçoit
-- **Idées** : activités à piocher (catégorie, budget, lieu, lien), cochées « faites ensemble » une fois réalisées
-- **Réunions de couple** : mensuelles ou exceptionnelles, avec compte-rendu et sujets abordés / résolus
-- **Sujets** : les sujets importants à aborder, avec priorité, statut et actions décidées
+Organisé autour de la **réunion de couple**, où l'on passe en revue deux sortes de sujets :
+- **Réunion** : la prochaine réunion (date, lieu, compte-rendu) et son ordre du jour ; pour chaque activité, « Planifier » (date libre, l'événement est ajouté au calendrier commun) ou « Plus tard » ; pour chaque discussion, « Résolu » ou « À reprendre » avec la décision prise. « Clore la réunion » reporte ce qui n'est pas tranché à la suivante. Historique des réunions passées.
+- **Activités** : les envies (catégorie, budget, lieu, lien), à ajouter à la prochaine réunion ou à planifier directement ; affiche la prochaine date prévue
+- **Discussions** : les sujets importants, avec priorité, statut et décisions
+- **Surprise du mois** : chaque mois, l'un prépare une activité pour l'autre, à tour de rôle (imposé) ; l'activité et les notes restent secrètes pour celui qui la reçoit
 
 ### Notifications et rappels
 - **App installable** (PWA) : sur iPhone, Partager → « Sur l'écran d'accueil »
@@ -198,7 +198,7 @@ src/
 │   ├── (dashboard)/         # Pages protégées
 │   │   ├── calendar/        # Calendrier principal
 │   │   ├── todos/           # Liste des tâches
-│   │   ├── nous/            # Espace « Nous » (semaine, surprise, idées, réunions, sujets)
+│   │   ├── nous/            # Espace « Nous » (réunion, activités, discussions, surprise)
 │   │   └── settings/        # Paramètres utilisateur
 │   └── api/                 # API Routes
 │       ├── auth/            # Authentification

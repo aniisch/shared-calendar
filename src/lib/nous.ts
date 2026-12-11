@@ -136,23 +136,33 @@ async function personName(id: string | null): Promise<string> {
   return user?.firstName || user?.name || "votre partenaire";
 }
 
-export async function syncWeeklyPlanEvent(id: string, ctx: CoupleContext) {
-  const plan = await prisma.weeklyPlan.findUnique({ where: { id }, include: { activity: true } });
-  if (!plan) return;
-  const spec: EventSpec | null = plan.startDate
-    ? {
-        ownerId: plan.createdById,
-        title: `🗓️ ${plan.activity?.title ?? plan.title}`,
-        description: [plan.notes, `Organisé par ${await personName(plan.responsibleId)}`].filter(Boolean).join("\n\n"),
-        location: plan.activity?.location,
-        start: plan.startDate,
-        end: plan.endDate,
-        isAllDay: plan.isAllDay,
-        color: "#ec4899",
-      }
-    : null;
-  const eventId = await upsertLinkedEvent(plan.eventId, spec, ctx);
-  if (eventId !== plan.eventId) await prisma.weeklyPlan.update({ where: { id }, data: { eventId } });
+/**
+ * Planifie une activité : crée (ou déplace) l'événement partagé qui la
+ * représente dans le calendrier, à la date choisie librement.
+ */
+export async function planActivity(
+  ctx: CoupleContext,
+  activityId: string,
+  plan: { start: Date; isAllDay: boolean },
+  currentEventId: string | null = null
+): Promise<string | null> {
+  const activity = await prisma.activity.findUnique({ where: { id: activityId } });
+  if (!activity) return null;
+  const eventId = await upsertLinkedEvent(
+    currentEventId,
+    {
+      ownerId: ctx.userId,
+      title: `💗 ${activity.title}`,
+      description: [activity.notes, activity.link].filter(Boolean).join("\n\n") || null,
+      location: activity.location,
+      start: plan.start,
+      isAllDay: plan.isAllDay,
+      color: "#ec4899",
+    },
+    ctx
+  );
+  if (eventId) await prisma.event.update({ where: { id: eventId }, data: { activityId } });
+  return eventId;
 }
 
 export async function syncSurpriseEvent(id: string, ctx: CoupleContext) {
@@ -200,6 +210,63 @@ export async function deleteLinkedEvent(eventId: string | null) {
 /** Une activité faite ensemble est cochée « faite » dans la liste des candidates. */
 export async function markActivityDone(activityId: string | null) {
   if (activityId) await prisma.activity.update({ where: { id: activityId }, data: { doneTogether: true } }).catch(() => {});
+}
+
+// ---------------------------------------------------------------------------
+// Réunion de couple : ordre du jour (activités à décider + discussions)
+// ---------------------------------------------------------------------------
+
+function monthTitle(offset: number) {
+  const d = new Date();
+  d.setDate(1);
+  d.setMonth(d.getMonth() + offset);
+  return `Réunion de ${d.toLocaleDateString("fr-FR", { month: "long", year: "numeric" })}`;
+}
+
+/** Prochaine réunion pas encore close (la plus proche), créée au besoin. */
+export async function nextOpenMeeting(ctx: CoupleContext, excludeId?: string) {
+  const open = await prisma.coupleMeeting.findFirst({
+    where: { createdById: { in: ctx.ids }, status: { not: "DONE" }, ...(excludeId && { id: { not: excludeId } }) },
+    orderBy: [{ date: { sort: "asc", nulls: "last" } }, { createdAt: "asc" }],
+  });
+  if (open) return open;
+  return prisma.coupleMeeting.create({
+    data: { title: monthTitle(excludeId ? 1 : 0), type: "MONTHLY", status: "TO_PLAN", createdById: ctx.userId },
+  });
+}
+
+/** Ajoute une activité ou une discussion à l'ordre du jour (sans doublon). */
+export async function addToAgenda(meetingId: string, ref: { activityId?: string | null; topicId?: string | null }) {
+  const position = await prisma.meetingItem.count({ where: { meetingId } });
+  if (ref.activityId) {
+    return prisma.meetingItem.upsert({
+      where: { meetingId_activityId: { meetingId, activityId: ref.activityId } },
+      create: { meetingId, activityId: ref.activityId, position },
+      update: {},
+    });
+  }
+  return prisma.meetingItem.upsert({
+    where: { meetingId_topicId: { meetingId, topicId: ref.topicId! } },
+    create: { meetingId, topicId: ref.topicId!, position },
+    update: {},
+  });
+}
+
+/**
+ * Clôt une réunion : ce qui n'a pas été tranché (à traiter, plus tard, à
+ * reprendre) passe à l'ordre du jour de la réunion suivante.
+ */
+export async function closeMeeting(ctx: CoupleContext, meetingId: string) {
+  await prisma.coupleMeeting.update({ where: { id: meetingId }, data: { status: "DONE" } });
+  const leftovers = await prisma.meetingItem.findMany({
+    where: { meetingId, outcome: { in: ["PENDING", "LATER", "CONTINUE"] } },
+    orderBy: { position: "asc" },
+  });
+  const next = await nextOpenMeeting(ctx, meetingId);
+  for (const item of leftovers) {
+    await addToAgenda(next.id, { activityId: item.activityId, topicId: item.topicId });
+  }
+  return { nextMeetingId: next.id, carried: leftovers.length };
 }
 
 /**

@@ -67,8 +67,6 @@ model User {
 
   // Espace « Nous » (remplace la page Notion du couple)
   createdActivities    Activity[]        @relation("ActivityCreator")
-  createdWeeklyPlans   WeeklyPlan[]      @relation("WeeklyPlanCreator")
-  responsibleWeekly    WeeklyPlan[]      @relation("WeeklyPlanResponsible")
   createdSurprises     MonthlySurprise[] @relation("SurpriseCreator")
   responsibleSurprises MonthlySurprise[] @relation("SurpriseResponsible")
   createdMeetings      CoupleMeeting[]   @relation("MeetingCreator")
@@ -288,7 +286,9 @@ model Event {
   notifications Notification[]
 
   // Créé depuis l'espace « Nous »
-  weeklyPlan      WeeklyPlan?
+  activityId      String?
+  activity        Activity?        @relation("PlannedActivity", fields: [activityId], references: [id], onDelete: SetNull)
+  meetingItem     MeetingItem?     @relation("ItemPlannedEvent")
   monthlySurprise MonthlySurprise?
   coupleMeeting   CoupleMeeting?
 
@@ -573,48 +573,17 @@ model Activity {
   notes        String?
   doneTogether Boolean           @default(false)
 
-  createdById String
-  createdBy   User   @relation("ActivityCreator", fields: [createdById], references: [id], onDelete: Cascade)
-
-  weeklyPlans WeeklyPlan[]
-  surprises   MonthlySurprise[]
-
-  notionId  String?  @unique
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
-
-  @@index([createdById])
-}
-
-// Planning des activités de la semaine
-model WeeklyPlan {
-  id        String    @id @default(cuid())
-  title     String // ex. « Semaine du 15 déc. »
-  startDate DateTime?
-  endDate   DateTime?
-  isAllDay  Boolean   @default(true)
-  done      Boolean   @default(false)
-  notes     String?
-
-  activityId String?
-  activity   Activity? @relation(fields: [activityId], references: [id], onDelete: SetNull)
-
-  responsibleId String?
-  responsible   User?   @relation("WeeklyPlanResponsible", fields: [responsibleId], references: [id], onDelete: SetNull)
-
-  // Événement partagé créé dans le calendrier quand une date est fixée
-  eventId String? @unique
-  event   Event?  @relation(fields: [eventId], references: [id], onDelete: SetNull)
-
-  createdById String
-  createdBy   User   @relation("WeeklyPlanCreator", fields: [createdById], references: [id], onDelete: Cascade)
+  createdById   String
+  createdBy     User              @relation("ActivityCreator", fields: [createdById], references: [id], onDelete: Cascade)
+  surprises     MonthlySurprise[]
+  plannedEvents Event[]           @relation("PlannedActivity")
+  meetingItems  MeetingItem[]
 
   notionId  String?  @unique
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
   @@index([createdById])
-  @@index([startDate])
 }
 
 enum SurpriseStatus {
@@ -676,10 +645,8 @@ model CoupleMeeting {
   notes    String? // compte-rendu (ce qui va bien, à améliorer, décisions)
 
   organizerId String?
-  organizer   User?   @relation("MeetingOrganizer", fields: [organizerId], references: [id], onDelete: SetNull)
-
-  topicsDiscussed Topic[] @relation("MeetingTopicsDiscussed")
-  topicsResolved  Topic[] @relation("MeetingTopicsResolved")
+  organizer   User?         @relation("MeetingOrganizer", fields: [organizerId], references: [id], onDelete: SetNull)
+  items       MeetingItem[]
 
   eventId String? @unique
   event   Event?  @relation(fields: [eventId], references: [id], onDelete: SetNull)
@@ -718,11 +685,9 @@ model Topic {
   discussionDate DateTime?
   actions        String? // actions décidées
 
-  raisedById String?
-  raisedBy   User?   @relation("TopicRaiser", fields: [raisedById], references: [id], onDelete: SetNull)
-
-  meetingsDiscussed CoupleMeeting[] @relation("MeetingTopicsDiscussed")
-  meetingsResolved  CoupleMeeting[] @relation("MeetingTopicsResolved")
+  raisedById   String?
+  raisedBy     User?         @relation("TopicRaiser", fields: [raisedById], references: [id], onDelete: SetNull)
+  meetingItems MeetingItem[]
 
   createdById String
   createdBy   User   @relation("TopicCreator", fields: [createdById], references: [id], onDelete: Cascade)
@@ -732,4 +697,38 @@ model Topic {
   updatedAt DateTime @updatedAt
 
   @@index([createdById])
+}
+
+enum MeetingItemOutcome {
+  PENDING // à traiter pendant la réunion
+  PLANNED // activité : planifiée (eventId)
+  LATER // activité : pas maintenant (repasse à la réunion suivante)
+  RESOLVED // discussion : résolue
+  CONTINUE // discussion : à reprendre (repasse à la réunion suivante)
+}
+
+// Ordre du jour d'une réunion : des activités à décider et des discussions.
+// Exactement un des deux (activityId ou topicId) est renseigné.
+model MeetingItem {
+  id        String             @id @default(cuid())
+  meetingId String
+  meeting   CoupleMeeting      @relation(fields: [meetingId], references: [id], onDelete: Cascade)
+  outcome   MeetingItemOutcome @default(PENDING)
+  note      String? // décision prise, détails
+  position  Int                @default(0)
+
+  activityId String?
+  activity   Activity? @relation(fields: [activityId], references: [id], onDelete: Cascade)
+  topicId    String?
+  topic      Topic?    @relation(fields: [topicId], references: [id], onDelete: Cascade)
+
+  // Activité planifiée pendant la réunion
+  eventId String? @unique
+  event   Event?  @relation("ItemPlannedEvent", fields: [eventId], references: [id], onDelete: SetNull)
+
+  createdAt DateTime @default(now())
+
+  @@unique([meetingId, activityId])
+  @@unique([meetingId, topicId])
+  @@index([meetingId])
 }
