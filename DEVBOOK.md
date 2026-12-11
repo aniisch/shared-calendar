@@ -335,7 +335,7 @@ DATABASE_URL="postgresql://..."
 > Contexte : l'app est hors ligne (Next 14 vulnérable). Aujourd'hui le couple s'organise dans Notion (« To do list with love❤ ») et un workflow n8n copie les réunions et activités du mois vers Google Calendar, puis notifie via Home Assistant. Objectif : tout faire dans l'app, sans Notion, n8n ni Home Assistant.
 > Règle : le circuit Notion + n8n reste actif jusqu'à la bascule (phase 16).
 
-### Phase 13 : Remise à niveau et sécurité ⏳
+### Phase 13 : Remise à niveau et sécurité ✅
 - [x] 🔴 **Corriger la faille de connexion** (11/12 ; testé : email seul ou faux jeton → refusé ; connexion par vrai lien à tester en réel) : le provider `magic-link-callback` connecte n'importe qui sur simple email (`/login?magicEmail=…&verified=true` suffit). Il doit exiger un jeton à usage unique, vérifié et consommé côté serveur dans `authorize`, au lieu d'un email.
 - [x] Next 14 → **16.5** + React 19.3 (`middleware.ts` → `proxy.ts`, `next lint` supprimé → ESLint en direct, API asynchrones `params`/`cookies`)
 - [x] next-auth 5.0.0-beta.32 (compatible Next 16 ; `overrides` npm pour son peer nodemailer)
@@ -343,13 +343,13 @@ DATABASE_URL="postgresql://..."
 - [x] zod 4, nodemailer 10, @hookform/resolvers 5, ESLint 9 (config plate), radix/react-query à jour : 48 failles → 4 (CLI Prisma)
 - [x] Relecture sécurité des routes API (11/12) : partenaire relu en base à chaque requête (dissociation immédiate, `partnerId` non modifiable par le client), événements « Occupé » sans catégorie/couleur/récurrence, catégories vérifiées, récurrences limitées (anti-DoS), limitation de débit sur connexion et emails, jetons consommés atomiquement, redirection après connexion limitée au site, emails échappés, en-têtes de sécurité, `/api/partner/invite` privé
 - [x] Déploiement de test sur le réseau local : PM2 `calendar` sur 3085, `.env.production.local` → `http://192.168.1.29:3085` (11/12, pas de `pm2 save`)
-- [ ] Tester l'existant en local (Anis)
+- [x] Tests d'Anis (11/12)
 - [x] Mise en ligne côté serveur : `.env.production.local` supprimé, `pm2 save` (11/12)
-- [ ] Route Cloudflare `calendar` → `:3085` sur `appli-web-perso` et URL dans la console Google (par Anis)
+- [x] En ligne sur `https://calendar.anis-chaarana.fr` (tunnel `appli-web-perso`), connexion Google OK (11/12)
 - [ ] Repasser en erreur les règles `react-hooks/set-state-in-effect` et `immutability` (en avertissement, voir `eslint.config.mjs`)
 - [x] `NEXTAUTH_SECRET` changé (11/12, `.env` et `.env.production`)
 
-### Phase 14 : Logo, PWA et notifications push ⏳
+### Phase 14 : Logo, PWA et notifications push ✅
 - [x] Icônes depuis le logo, coins remplis par un dégradé (`node scripts/make-icons.mjs`) : `src/app/icon.png`, `src/app/apple-icon.png`, `public/icons/*` (192, 512, maskable)
 - [x] `src/app/manifest.ts` + `public/sw.js` (push + ouverture au toucher) + métadonnées iOS : app installable
 - [x] Web Push (`web-push`, clés VAPID dans les `.env`) : table `PushSubscription`, routes `/api/push/{key,subscribe,test}`, endpoints limités aux services push connus (anti-SSRF), carte « Notifications sur cet appareil » dans les paramètres (guide l'installation sur iPhone)
@@ -357,10 +357,10 @@ DATABASE_URL="postgresql://..."
 - [x] Choix des rappels dans le formulaire d'événement (rappel par défaut des paramètres présélectionné, « Aucun » possible)
 - [x] Activité du partenaire (événement partagé créé/modifié/supprimé, tâche assignée/terminée, invitation) aussi en push ; interrupteur email retiré (aucun email de rappel)
 - [x] Corrigé au passage : modifier une occurrence d'un événement récurrent (id inexistant) et perte de la récurrence à la modification
-- [ ] **Test sur iPhone** : nécessite le HTTPS, donc la route Cloudflare (le push est refusé en `http://192.168.1.29`)
+- [x] Testé sur iPhone (11/12) : app installée, abonnement Apple enregistré, notification de test reçue
 - [ ] Préférences par type de notification (plus tard, si besoin)
 
-### Phase 15 : Base de données locale ⏳
+### Phase 15 : Base de données locale ✅
 - [x] Neon (cloud) → **SQLite** local : `data/calendar.db` (prod) et `data/dev.db` (dev), mode WAL, dossier `data/` en 700 et ignoré par git (11/12)
 - [x] Annotations `@db.Text` retirées ; tri des priorités de tâches par rang (SQLite trie les enums par ordre alphabétique) et échéances vides en dernier ; `docker-compose.yml` (Postgres) supprimé
 - [x] Reprise des données Neon → SQLite : 71 lignes, comparaison champ par champ identique, 0 clé étrangère cassée ; export gardé dans `data/neon-export-2026-12-11.json`
