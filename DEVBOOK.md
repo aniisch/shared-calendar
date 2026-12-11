@@ -18,7 +18,8 @@ Guide de développement complet avec toutes les étapes d'implémentation.
 10. [Phase 10 : Paramètres](#phase-10--paramètres)
 11. [Phase 11 : Optimisation & Finition](#phase-11--optimisation--finition)
 12. [Phase 12 : Déploiement](#phase-12--déploiement)
-13. [Roadmap Future](#roadmap-future)
+13. [Refonte décembre 2026 — Plan](#refonte-décembre-2026--plan)
+14. [Roadmap Future](#roadmap-future)
 
 ---
 
@@ -38,6 +39,7 @@ Guide de développement complet avec toutes les étapes d'implémentation.
 | 10 | Paramètres | ✅ Complété |
 | 11 | Optimisation & Finition | ✅ Complété |
 | 12 | Déploiement | ⏳ À faire |
+| 13–17 | Refonte décembre 2026 (voir plan) | ⏳ À faire |
 
 ---
 
@@ -325,6 +327,51 @@ DATABASE_URL="postgresql://..."
 - Ajouter domaine aux origines autorisées
 - Ajouter callback URL
 - Passer en mode "Production"
+
+---
+
+## Refonte décembre 2026 — Plan
+
+> Contexte : l'app est hors ligne (Next 14 vulnérable). Aujourd'hui le couple s'organise dans Notion (« To do list with love❤ ») et un workflow n8n copie les réunions et activités du mois vers Google Calendar, puis notifie via Home Assistant. Objectif : tout faire dans l'app, sans Notion, n8n ni Home Assistant.
+> Règle : le circuit Notion + n8n reste actif jusqu'à la bascule (phase 16).
+
+### Phase 13 : Remise à niveau et sécurité ⏳
+- [x] 🔴 **Corriger la faille de connexion** (11/12 ; testé : email seul ou faux jeton → refusé ; connexion par vrai lien à tester en réel) : le provider `magic-link-callback` connecte n'importe qui sur simple email (`/login?magicEmail=…&verified=true` suffit). Il doit exiger un jeton à usage unique, vérifié et consommé côté serveur dans `authorize`, au lieu d'un email.
+- [x] Next 14 → **16.5** + React 19.3 (`middleware.ts` → `proxy.ts`, `next lint` supprimé → ESLint en direct, API asynchrones `params`/`cookies`)
+- [x] next-auth 5.0.0-beta.32 (compatible Next 16 ; `overrides` npm pour son peer nodemailer)
+- [ ] Prisma : 6.19 pour l'instant (`@auth/prisma-adapter` ne supporte pas encore Prisma 7) → passage à 7 avec SQLite en phase 15 ; les 4 failles restantes de `npm audit` viennent de la CLI Prisma 6
+- [x] zod 4, nodemailer 10, @hookform/resolvers 5, ESLint 9 (config plate), radix/react-query à jour : 48 failles → 4 (CLI Prisma)
+- [ ] Relire les routes API : contrôle `auth()` partout, routes publiques du middleware (`/api/partner/invite` est public par préfixe)
+- [ ] PM2 `calendar` (`npm start` écoute sur `PORT` ou **3085**) + `pm2 save`, route Cloudflare (par Anis)
+- [ ] Repasser en erreur les règles `react-hooks/set-state-in-effect` et `immutability` (en avertissement, voir `eslint.config.mjs`)
+- [ ] Changer `NEXTAUTH_SECRET` (l'ancien build était en ligne avec la faille)
+
+### Phase 14 : Logo, PWA et notifications push ⏳
+- [ ] Icônes depuis `public/brand/logo-source.jpg` (coins remplis : favicon, apple-touch-icon 180, 192/512 + maskable)
+- [ ] `manifest.webmanifest` + service worker (app installable sur l'écran d'accueil iOS)
+- [ ] Web Push (`web-push`, clés VAPID) : table `PushSubscription` (un utilisateur, plusieurs appareils), bouton « Activer les notifications »
+- [ ] **Envoi des rappels** : tâche chaque minute (dans le process ou cron → route protégée par jeton) qui lit les `Reminder` échus (récurrences comprises) et envoie le push ; les marquer envoyés
+- [ ] Notifs partenaire (event créé/modifié, todo assigné) en push en plus de la cloche ; préférences par type dans `/settings/notifications`
+
+### Phase 15 : Base de données locale ⏳
+- [ ] Neon (cloud) → **SQLite** local (fichier hors `public/`, comme popote) — ou Postgres local si besoin
+- [ ] Retirer les annotations `@db.*` spécifiques à Postgres
+- [ ] Script de reprise des données Neon → SQLite, puis fermer la base Neon
+- [ ] Sauvegarde nocturne (cron, même logique que popote)
+
+### Phase 16 : Remplacer Notion et n8n (sujet 1) ⏳
+- [ ] Tables : `Activity` (candidates : catégorie, budget, lieu, lien, faite ensemble), `WeeklyPlan` (semaine, activité, responsable : moi / partenaire / les deux, fait), `MonthlySurprise` (mois, responsable alterné auto, statut, notes cachées au partenaire), `CoupleMeeting` (mensuelle / exceptionnelle, compte-rendu), `Topic` (sujets à aborder, statut, suivi)
+- [ ] Écrans : onglet « Nous » (activités, semaine, surprise du mois, réunions, sujets)
+- [ ] Planifier une activité ou une réunion → crée l'événement partagé + rappels (remplace n8n → Google Calendar)
+- [ ] Import unique depuis Notion (activités candidates, historique semaines et mois, réunions, sujets)
+- [ ] Bascule : vérifier une semaine en parallèle, puis désactiver le workflow n8n « 🏠 Couple » (avec accord d'Anis)
+
+### Phase 17 : Idées du moment à Paris (sujet 2) ⏳
+- [ ] Récupération quotidienne : API open data **Que Faire à Paris** (JSON, sans clé) + flux RSS **Sortiraparis** ; table `Idea` (source, lien, dates, lieu, prix, tags), sans doublons
+- [ ] Tri : règles (dates à venir, prix, tags) + option Claude pour écarter le bruit et classer par catégories du couple
+- [ ] Onglet « Idées du moment » : ❤️ / ignorer, « Ajouter aux candidates », « Planifier »
+- [ ] Ajout depuis Insta ou TikTok par partage manuel (Share Target de la PWA ou coller un lien)
+- [ ] Plus tard : OpenAgenda, flux RSS d'autres sites ; pas de scraping Instagram ou TikTok (CGU, fragile)
 
 ---
 
