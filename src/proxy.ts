@@ -19,7 +19,7 @@ const publicApiRoutes = [
   "/api/auth/reset-password",
   "/api/auth/verify-email",
   "/api/auth/magic-link",
-  "/api/partner/invite", // Vérification token invitation
+  "/api/partner/invite/", // GET /api/partner/invite/<token> (POST/DELETE sans slash restent privés)
 ];
 
 export default auth((req) => {

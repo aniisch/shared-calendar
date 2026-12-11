@@ -4,6 +4,7 @@ import Google from "next-auth/providers/google";
 import Credentials from "next-auth/providers/credentials";
 import bcrypt from "bcryptjs";
 import { prisma } from "./prisma";
+import { AUTH_LIMITS, getClientIp, rateLimit } from "./security";
 
 // Emails autorisés (toi et ta copine uniquement)
 const ALLOWED_EMAILS = process.env.ALLOWED_EMAILS?.split(",").map(e => e.trim().toLowerCase()) || [];
@@ -37,31 +38,43 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
         email: { label: "Email", type: "email" },
         password: { label: "Password", type: "password" },
       },
-      async authorize(credentials) {
-        if (!credentials?.email || !credentials?.password) {
-          throw new Error("Email et mot de passe requis");
+      async authorize(credentials, request) {
+        if (
+          typeof credentials?.email !== "string" ||
+          typeof credentials?.password !== "string"
+        ) {
+          return null;
         }
 
-        const email = credentials.email as string;
-        const password = credentials.password as string;
+        const email = credentials.email.trim().toLowerCase();
+        const password = credentials.password;
+
+        // Anti force brute : par IP et par compte visé
+        const ip = getClientIp(request.headers);
+        const { limit, windowMs } = AUTH_LIMITS.login;
+        if (
+          !rateLimit(`login:ip:${ip}`, limit, windowMs) ||
+          !rateLimit(`login:email:${email}`, limit, windowMs)
+        ) {
+          return null;
+        }
 
         const user = await prisma.user.findUnique({
           where: { email },
-          include: { settings: true },
         });
 
         if (!user || !user.password) {
-          throw new Error("Identifiants invalides");
+          return null;
         }
 
         if (!user.emailVerified) {
-          throw new Error("Veuillez vérifier votre email avant de vous connecter");
+          return null; // email non vérifié
         }
 
         const isValidPassword = await bcrypt.compare(password, user.password);
 
         if (!isValidPassword) {
-          throw new Error("Identifiants invalides");
+          return null;
         }
 
         return {
@@ -73,26 +86,54 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
       },
     }),
 
-    // Magic Link Callback (pour connexion automatique après vérification)
+    // Magic Link Callback : le jeton reçu par email est vérifié et consommé
+    // ici, côté serveur. Ne jamais accepter un simple email.
     Credentials({
       id: "magic-link-callback",
       name: "magic-link-callback",
       credentials: {
-        email: { label: "Email", type: "email" },
+        token: { label: "Token", type: "text" },
       },
-      async authorize(credentials) {
-        if (!credentials?.email) {
-          throw new Error("Email requis");
+      async authorize(credentials, request) {
+        const token = credentials?.token;
+        if (typeof token !== "string" || token.length === 0) {
+          return null;
         }
 
-        const email = credentials.email as string;
+        const { limit, windowMs } = AUTH_LIMITS.token;
+        if (!rateLimit(`magic-callback:ip:${getClientIp(request.headers)}`, limit, windowMs)) {
+          return null;
+        }
+
+        const magicToken = await prisma.token.findUnique({
+          where: { token },
+        });
+
+        if (
+          !magicToken ||
+          magicToken.type !== "MAGIC_LINK" ||
+          magicToken.usedAt ||
+          magicToken.expiresAt < new Date()
+        ) {
+          return null;
+        }
+
+        // Consommation atomique : un jeton ne sert qu'une fois, même en cas
+        // de deux requêtes simultanées.
+        const consumed = await prisma.token.updateMany({
+          where: { id: magicToken.id, usedAt: null },
+          data: { usedAt: new Date() },
+        });
+        if (consumed.count !== 1) {
+          return null;
+        }
 
         const user = await prisma.user.findUnique({
-          where: { email: email.toLowerCase() },
+          where: { email: magicToken.email },
         });
 
         if (!user) {
-          throw new Error("Utilisateur non trouvé");
+          return null;
         }
 
         return {
@@ -137,12 +178,27 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
         }
       }
 
-      // Update session si demandé
+      // Update session demandé par le client : seulement l'affichage.
+      // partnerId et currentStatus viennent toujours de la base (ci-dessous),
+      // jamais du client.
       if (trigger === "update" && session) {
-        if (session.name) token.name = session.name;
-        if (session.avatar) token.avatar = session.avatar;
-        if (session.partnerId !== undefined) token.partnerId = session.partnerId;
-        if (session.currentStatus) token.currentStatus = session.currentStatus;
+        if (typeof session.name === "string") token.name = session.name;
+        if (typeof session.avatar === "string") token.avatar = session.avatar;
+      }
+
+      // Rafraîchir les droits depuis la base à chaque requête : une
+      // dissociation de partenaire ou une suppression de compte prend effet
+      // immédiatement, au lieu d'attendre l'expiration du JWT (30 jours).
+      if (!user && token.id) {
+        const fresh = await prisma.user.findUnique({
+          where: { id: token.id },
+          select: { partnerId: true, currentStatus: true },
+        });
+        if (!fresh) {
+          return null; // compte supprimé → session invalide
+        }
+        token.partnerId = fresh.partnerId;
+        token.currentStatus = fresh.currentStatus;
       }
 
       return token;

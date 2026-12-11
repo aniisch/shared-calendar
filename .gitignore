@@ -91,5 +91,10 @@ Thumbs.db
 # ===========================================
 # PWA
 # ===========================================
-public/sw.js
-public/workbox-*.js
+
+# Local secrets / old standalone build on the server
+.env.production
+/server.js
+
+# Base SQLite locale, sauvegardes et exports (données privées)
+/data/

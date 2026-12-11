@@ -18,7 +18,8 @@ Guide de développement complet avec toutes les étapes d'implémentation.
 10. [Phase 10 : Paramètres](#phase-10--paramètres)
 11. [Phase 11 : Optimisation & Finition](#phase-11--optimisation--finition)
 12. [Phase 12 : Déploiement](#phase-12--déploiement)
-13. [Roadmap Future](#roadmap-future)
+13. [Refonte décembre 2026 — Plan](#refonte-décembre-2026--plan)
+14. [Roadmap Future](#roadmap-future)
 
 ---
 
@@ -38,6 +39,7 @@ Guide de développement complet avec toutes les étapes d'implémentation.
 | 10 | Paramètres | ✅ Complété |
 | 11 | Optimisation & Finition | ✅ Complété |
 | 12 | Déploiement | ⏳ À faire |
+| 13–18 | Refonte décembre 2026 (voir plan) | ⏳ En cours |
 
 ---
 
@@ -328,13 +330,70 @@ DATABASE_URL="postgresql://..."
 
 ---
 
-## Roadmap Future
+## Refonte décembre 2026 — Plan
 
-### Synchronisation Google Calendar
-- [ ] Connexion OAuth2 avec scopes Calendar
-- [ ] Import des événements Google → App
-- [ ] Export des événements App → Google
-- [ ] Synchronisation bidirectionnelle en temps réel
+> Contexte : l'app est hors ligne (Next 14 vulnérable). Aujourd'hui le couple s'organise dans Notion (« To do list with love❤ ») et un workflow n8n copie les réunions et activités du mois vers Google Calendar, puis notifie via Home Assistant. Objectif : tout faire dans l'app, sans Notion, n8n ni Home Assistant.
+> Règle : le circuit Notion + n8n reste actif jusqu'à la bascule (phase 16).
+
+### Phase 13 : Remise à niveau et sécurité ✅
+- [x] 🔴 **Corriger la faille de connexion** (11/12 ; testé : email seul ou faux jeton → refusé ; connexion par vrai lien à tester en réel) : le provider `magic-link-callback` connecte n'importe qui sur simple email (`/login?magicEmail=…&verified=true` suffit). Il doit exiger un jeton à usage unique, vérifié et consommé côté serveur dans `authorize`, au lieu d'un email.
+- [x] Next 14 → **16.5** + React 19.3 (`middleware.ts` → `proxy.ts`, `next lint` supprimé → ESLint en direct, API asynchrones `params`/`cookies`)
+- [x] next-auth 5.0.0-beta.32 (compatible Next 16 ; `overrides` npm pour son peer nodemailer)
+- [ ] Prisma : 6.19 pour l'instant (`@auth/prisma-adapter` ne supporte pas encore Prisma 7) → passage à 7 avec SQLite en phase 15 ; les 4 failles restantes de `npm audit` viennent de la CLI Prisma 6
+- [x] zod 4, nodemailer 10, @hookform/resolvers 5, ESLint 9 (config plate), radix/react-query à jour : 48 failles → 4 (CLI Prisma)
+- [x] Relecture sécurité des routes API (11/12) : partenaire relu en base à chaque requête (dissociation immédiate, `partnerId` non modifiable par le client), événements « Occupé » sans catégorie/couleur/récurrence, catégories vérifiées, récurrences limitées (anti-DoS), limitation de débit sur connexion et emails, jetons consommés atomiquement, redirection après connexion limitée au site, emails échappés, en-têtes de sécurité, `/api/partner/invite` privé
+- [x] Déploiement de test sur le réseau local : PM2 `calendar` sur 3085, `.env.production.local` → `http://192.168.1.29:3085` (11/12, pas de `pm2 save`)
+- [x] Tests d'Anis (11/12)
+- [x] Mise en ligne côté serveur : `.env.production.local` supprimé, `pm2 save` (11/12)
+- [x] En ligne sur `https://calendar.anis-chaarana.fr` (tunnel `appli-web-perso`), connexion Google OK (11/12)
+- [ ] Repasser en erreur les règles `react-hooks/set-state-in-effect` et `immutability` (en avertissement, voir `eslint.config.mjs`)
+- [x] `NEXTAUTH_SECRET` changé (11/12, `.env` et `.env.production`)
+
+### Phase 14 : Logo, PWA et notifications push ✅
+- [x] Icônes depuis le logo, coins remplis par un dégradé (`node scripts/make-icons.mjs`) : `src/app/icon.png`, `src/app/apple-icon.png`, `public/icons/*` (192, 512, maskable)
+- [x] `src/app/manifest.ts` + `public/sw.js` (push + ouverture au toucher) + métadonnées iOS : app installable
+- [x] Web Push (`web-push`, clés VAPID dans les `.env`) : table `PushSubscription`, routes `/api/push/{key,subscribe,test}`, endpoints limités aux services push connus (anti-SSRF), carte « Notifications sur cet appareil » dans les paramètres (guide l'installation sur iPhone)
+- [x] **Envoi des rappels** chaque minute dans le process Next (`src/instrumentation.ts` → `src/lib/reminder-worker.ts`), récurrences comprises, un seul envoi par occurrence (`ReminderDelivery`), au propriétaire et au partenaire si l'événement est partagé ; testé (sélection, doublons, chiffrement VAPID de bout en bout)
+- [x] Choix des rappels dans le formulaire d'événement (rappel par défaut des paramètres présélectionné, « Aucun » possible)
+- [x] Activité du partenaire (événement partagé créé/modifié/supprimé, tâche assignée/terminée, invitation) aussi en push ; interrupteur email retiré (aucun email de rappel)
+- [x] Corrigé au passage : modifier une occurrence d'un événement récurrent (id inexistant) et perte de la récurrence à la modification
+- [x] Testé sur iPhone (11/12) : app installée, abonnement Apple enregistré, notification de test reçue
+- [ ] Préférences par type de notification (plus tard, si besoin)
+
+### Phase 15 : Base de données locale ✅
+- [x] Neon (cloud) → **SQLite** local : `data/calendar.db` (prod) et `data/dev.db` (dev), mode WAL, dossier `data/` en 700 et ignoré par git (11/12)
+- [x] Annotations `@db.Text` retirées ; tri des priorités de tâches par rang (SQLite trie les enums par ordre alphabétique) et échéances vides en dernier ; `docker-compose.yml` (Postgres) supprimé
+- [x] Reprise des données Neon → SQLite : 71 lignes, comparaison champ par champ identique, 0 clé étrangère cassée ; export gardé dans `data/neon-export-2026-12-11.json`
+- [x] Projet Neon fermé par Anis, ancienne adresse retirée des `.env` (11/12)
+- [x] Script de sauvegarde `npm run db:backup` (`VACUUM INTO` + vérification, 7 dernières gardées dans `data/backups/`)
+- [x] Sauvegarde chaque nuit à 3 h 30 (crontab de `anis`, log `data/backups/backup.log`)
+- [ ] Prisma 7 quand `@auth/prisma-adapter` le supportera (corrige les 4 failles restantes de la CLI)
+
+### Phase 16 : Remplacer Notion et n8n (sujet 1) ⏳
+- [ ] Tables : `Activity` (candidates : catégorie, budget, lieu, lien, faite ensemble), `WeeklyPlan` (semaine, activité, responsable : moi / partenaire / les deux, fait), `MonthlySurprise` (mois, responsable alterné auto, statut, notes cachées au partenaire), `CoupleMeeting` (mensuelle / exceptionnelle, compte-rendu), `Topic` (sujets à aborder, statut, suivi)
+- [ ] Écrans : onglet « Nous » (activités, semaine, surprise du mois, réunions, sujets)
+- [ ] Planifier une activité ou une réunion → crée l'événement partagé + rappels (remplace n8n → Google Calendar)
+- [ ] Import unique depuis Notion (activités candidates, historique semaines et mois, réunions, sujets)
+- [ ] Bascule : vérifier une semaine en parallèle, puis désactiver le workflow n8n « 🏠 Couple » (avec accord d'Anis)
+
+### Phase 17 : Idées du moment à Paris (sujet 2) ⏳
+- [ ] Récupération quotidienne : API open data **Que Faire à Paris** (JSON, sans clé) + flux RSS **Sortiraparis** ; table `Idea` (source, lien, dates, lieu, prix, tags), sans doublons
+- [ ] Tri : règles (dates à venir, prix, tags) + option Claude pour écarter le bruit et classer par catégories du couple
+- [ ] Onglet « Idées du moment » : ❤️ / ignorer, « Ajouter aux candidates », « Planifier »
+- [ ] Ajout depuis Insta ou TikTok par partage manuel (Share Target de la PWA ou coller un lien)
+- [ ] Plus tard : OpenAgenda, flux RSS d'autres sites ; pas de scraping Instagram ou TikTok (CGU, fragile)
+
+### Phase 18 : Synchronisation avec Google Calendar ⏳
+- [x] Sens choisi par Anis (11/12) : **synchro dans les deux sens** via l'API Google Calendar
+- [ ] Deux sens : autorisation Google par compte (scope `calendar.events`, en plus de la connexion Google existante), calendrier cible choisi dans les paramètres, jetons de rafraîchissement stockés chiffrés
+- [ ] App → Google : création, modification, suppression poussées (table de correspondance `eventId` ↔ `googleEventId`, visibilité respectée : PRIVATE non exporté ou exporté sans partage selon le choix)
+- [ ] Google → App : lecture incrémentale (`syncToken`) toutes les quelques minutes, ou notifications push de Google (nécessite l'URL publique HTTPS)
+- [ ] Règle de conflit : dernière modification gagne, journalisée dans `EventHistory`
+- [ ] Remplace la recopie faite aujourd'hui par n8n (workflow « 🏠 Couple »)
+
+---
+
+## Roadmap Future
 
 ### Import Intelligent d'Événements
 - [ ] Parser emails Doctolib (RDV médicaux)

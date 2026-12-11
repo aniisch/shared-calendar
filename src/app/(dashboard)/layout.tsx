@@ -23,7 +23,7 @@ export default async function DashboardLayout({
           partnerId: session.user.partnerId,
         }}
       />
-      <main className="container mx-auto py-6 px-4">
+      <main className="container mx-auto py-4 sm:py-6 px-3 sm:px-4 min-w-0 overflow-x-clip">
         {children}
       </main>
     </div>

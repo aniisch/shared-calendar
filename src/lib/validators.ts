@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { isAllowedRecurrenceRule } from "./recurrence";
 
 // Validation de l'inscription
 export const registerSchema = z.object({
@@ -47,6 +48,20 @@ export const magicLinkSchema = z.object({
   email: z.string().min(1, "L'email est requis").email("Email invalide"),
 });
 
+// Rappels proposés (minutes avant l'événement), partagés par le formulaire,
+// les paramètres, l'API et l'envoi
+export const REMINDER_PRESETS = [
+  { value: 0, label: "Au début", long: "Au moment de l'événement" },
+  { value: 5, label: "5 min", long: "5 minutes avant" },
+  { value: 15, label: "15 min", long: "15 minutes avant" },
+  { value: 30, label: "30 min", long: "30 minutes avant" },
+  { value: 60, label: "1 h", long: "1 heure avant" },
+  { value: 120, label: "2 h", long: "2 heures avant" },
+  { value: 1440, label: "La veille", long: "1 jour avant" },
+  { value: 10080, label: "1 semaine", long: "1 semaine avant" },
+] as const;
+const REMINDER_VALUES: number[] = REMINDER_PRESETS.map((r) => r.value);
+
 // Validation événement
 export const eventSchema = z.object({
   title: z
@@ -63,8 +78,17 @@ export const eventSchema = z.object({
   categoryId: z.string().optional().nullable(),
   color: z.string().optional().nullable(),
   isRecurring: z.boolean().default(false),
-  recurrenceRule: z.string().optional().nullable(),
+  recurrenceRule: z
+    .string()
+    .optional()
+    .nullable()
+    .refine((rule) => !rule || isAllowedRecurrenceRule(rule), "Récurrence invalide"),
   recurrenceEnd: z.coerce.date().optional().nullable(),
+  // Minutes avant ; absent = ne pas toucher aux rappels (création : rappel par défaut)
+  reminders: z
+    .array(z.number().int().refine((v) => REMINDER_VALUES.includes(v), "Rappel invalide"))
+    .max(5)
+    .optional(),
 }).refine(
   (data) => data.endDate >= data.startDate,
   { message: "La date de fin doit être après la date de début", path: ["endDate"] }
@@ -117,7 +141,7 @@ export const settingsSchema = z.object({
   dateFormat: z.string().max(20).optional(),
   emailNotifications: z.boolean().optional(),
   pushNotifications: z.boolean().optional(),
-  reminderDefault: z.number().min(0).max(10080).optional(), // Max 1 semaine
+  reminderDefault: z.number().refine((v) => v === -1 || REMINDER_VALUES.includes(v)).optional(), // -1 = aucun
   shareLocationWithPartner: z.boolean().optional(),
   showBusyToPartner: z.boolean().optional(),
 });

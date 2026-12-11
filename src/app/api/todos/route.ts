@@ -1,9 +1,17 @@
 import { NextRequest, NextResponse } from "next/server";
 import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
+import { canUseCategory, forbiddenCategory } from "@/lib/security";
 import { todoSchema } from "@/lib/validators";
 import { Prisma, TodoPriority } from "@prisma/client";
 import { notifyTodoAssigned } from "@/lib/notifications";
+
+const PRIORITY_RANK: Record<TodoPriority, number> = {
+  LOW: 0,
+  MEDIUM: 1,
+  HIGH: 2,
+  URGENT: 3,
+};
 
 // GET /api/todos - Liste des todos
 export async function GET(request: NextRequest) {
@@ -72,13 +80,20 @@ export async function GET(request: NextRequest) {
         },
       },
       orderBy: [
-        { completed: "asc" },
-        { priority: "desc" },
-        { dueDate: "asc" },
+        { dueDate: { sort: "asc", nulls: "last" } },
         { sortOrder: "asc" },
         { createdAt: "desc" },
       ],
     });
+
+    // SQLite stocke les enums en texte : trier la priorité par son rang, pas
+    // par ordre alphabétique. Le tri JS est stable et garde l'ordre ci-dessus
+    // (échéance, ordre manuel, création) à égalité.
+    todos.sort(
+      (a, b) =>
+        Number(a.completed) - Number(b.completed) ||
+        PRIORITY_RANK[b.priority] - PRIORITY_RANK[a.priority]
+    );
 
     return NextResponse.json(todos);
   } catch (error) {
@@ -115,6 +130,10 @@ export async function POST(request: NextRequest) {
     }
 
     const data = validationResult.data;
+
+    if (!(await canUseCategory(data.categoryId, session.user.id))) {
+      return forbiddenCategory();
+    }
 
     // Vérifier que l'assignee est le partenaire (si spécifié)
     if (data.assigneeId && data.assigneeId !== session.user.partnerId) {
