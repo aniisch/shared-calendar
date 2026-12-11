@@ -344,7 +344,8 @@ DATABASE_URL="postgresql://..."
 - [x] Relecture sécurité des routes API (11/12) : partenaire relu en base à chaque requête (dissociation immédiate, `partnerId` non modifiable par le client), événements « Occupé » sans catégorie/couleur/récurrence, catégories vérifiées, récurrences limitées (anti-DoS), limitation de débit sur connexion et emails, jetons consommés atomiquement, redirection après connexion limitée au site, emails échappés, en-têtes de sécurité, `/api/partner/invite` privé
 - [x] Déploiement de test sur le réseau local : PM2 `calendar` sur 3085, `.env.production.local` → `http://192.168.1.29:3085` (11/12, pas de `pm2 save`)
 - [ ] Tester l'existant en local (Anis)
-- [ ] Mise en ligne : supprimer `.env.production.local`, `pm2 save`, route Cloudflare (par Anis)
+- [x] Mise en ligne côté serveur : `.env.production.local` supprimé, `pm2 save` (11/12)
+- [ ] Route Cloudflare `calendar` → `:3085` sur `appli-web-perso` et URL dans la console Google (par Anis)
 - [ ] Repasser en erreur les règles `react-hooks/set-state-in-effect` et `immutability` (en avertissement, voir `eslint.config.mjs`)
 - [x] `NEXTAUTH_SECRET` changé (11/12, `.env` et `.env.production`)
 
@@ -363,7 +364,7 @@ DATABASE_URL="postgresql://..."
 - [x] Neon (cloud) → **SQLite** local : `data/calendar.db` (prod) et `data/dev.db` (dev), mode WAL, dossier `data/` en 700 et ignoré par git (11/12)
 - [x] Annotations `@db.Text` retirées ; tri des priorités de tâches par rang (SQLite trie les enums par ordre alphabétique) et échéances vides en dernier ; `docker-compose.yml` (Postgres) supprimé
 - [x] Reprise des données Neon → SQLite : 71 lignes, comparaison champ par champ identique, 0 clé étrangère cassée ; export gardé dans `data/neon-export-2026-12-11.json`
-- [ ] Fermer le projet Neon (par Anis, après ses tests) puis retirer la ligne `NEON_DATABASE_URL` des fichiers `.env`
+- [x] Projet Neon fermé par Anis, ancienne adresse retirée des `.env` (11/12)
 - [x] Script de sauvegarde `npm run db:backup` (`VACUUM INTO` + vérification, 7 dernières gardées dans `data/backups/`)
 - [x] Sauvegarde chaque nuit à 3 h 30 (crontab de `anis`, log `data/backups/backup.log`)
 - [ ] Prisma 7 quand `@auth/prisma-adapter` le supportera (corrige les 4 failles restantes de la CLI)
