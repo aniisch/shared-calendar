@@ -16,23 +16,22 @@ import { loginSchema, type LoginInput } from "@/lib/validators";
 // Composant pour gérer la connexion automatique via magic link
 export function MagicLinkAutoLogin() {
   const searchParams = useSearchParams();
-  const magicEmail = searchParams.get("magicEmail");
-  const verified = searchParams.get("verified");
+  const magicToken = searchParams.get("magicToken");
   const [isLoading, setIsLoading] = useState(false);
 
   useEffect(() => {
-    if (magicEmail && verified === "true" && !isLoading) {
+    if (magicToken && !isLoading) {
       setIsLoading(true);
 
-      // Connexion automatique via signIn avec un "magic" credential
+      // Le serveur vérifie et consomme le jeton (voir lib/auth.ts)
       signIn("magic-link-callback", {
-        email: magicEmail,
+        token: magicToken,
         callbackUrl: "/calendar",
       });
     }
-  }, [magicEmail, verified, isLoading]);
+  }, [magicToken, isLoading]);
 
-  if (magicEmail && verified === "true") {
+  if (magicToken) {
     return (
       <div className="flex flex-col items-center justify-center py-8 space-y-4">
         <Loader2 className="h-8 w-8 animate-spin text-primary" />

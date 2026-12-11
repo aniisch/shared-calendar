@@ -73,26 +73,49 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
       },
     }),
 
-    // Magic Link Callback (pour connexion automatique après vérification)
+    // Magic Link Callback : le jeton reçu par email est vérifié et consommé
+    // ici, côté serveur. Ne jamais accepter un simple email.
     Credentials({
       id: "magic-link-callback",
       name: "magic-link-callback",
       credentials: {
-        email: { label: "Email", type: "email" },
+        token: { label: "Token", type: "text" },
       },
       async authorize(credentials) {
-        if (!credentials?.email) {
-          throw new Error("Email requis");
+        const token = credentials?.token;
+        if (typeof token !== "string" || token.length === 0) {
+          return null;
         }
 
-        const email = credentials.email as string;
+        const magicToken = await prisma.token.findUnique({
+          where: { token },
+        });
+
+        if (
+          !magicToken ||
+          magicToken.type !== "MAGIC_LINK" ||
+          magicToken.usedAt ||
+          magicToken.expiresAt < new Date()
+        ) {
+          return null;
+        }
+
+        // Consommation atomique : un jeton ne sert qu'une fois, même en cas
+        // de deux requêtes simultanées.
+        const consumed = await prisma.token.updateMany({
+          where: { id: magicToken.id, usedAt: null },
+          data: { usedAt: new Date() },
+        });
+        if (consumed.count !== 1) {
+          return null;
+        }
 
         const user = await prisma.user.findUnique({
-          where: { email: email.toLowerCase() },
+          where: { email: magicToken.email },
         });
 
         if (!user) {
-          throw new Error("Utilisateur non trouvé");
+          return null;
         }
 
         return {
