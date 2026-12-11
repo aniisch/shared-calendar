@@ -39,7 +39,7 @@ Guide de développement complet avec toutes les étapes d'implémentation.
 | 10 | Paramètres | ✅ Complété |
 | 11 | Optimisation & Finition | ✅ Complété |
 | 12 | Déploiement | ⏳ À faire |
-| 13–17 | Refonte décembre 2026 (voir plan) | ⏳ À faire |
+| 13–18 | Refonte décembre 2026 (voir plan) | ⏳ En cours |
 
 ---
 
@@ -375,15 +375,17 @@ DATABASE_URL="postgresql://..."
 - [ ] Ajout depuis Insta ou TikTok par partage manuel (Share Target de la PWA ou coller un lien)
 - [ ] Plus tard : OpenAgenda, flux RSS d'autres sites ; pas de scraping Instagram ou TikTok (CGU, fragile)
 
+### Phase 18 : Synchronisation avec Google Calendar ⏳
+- [ ] Choisir le sens : export seul (abonnement iCal, Google rafraîchit toutes les quelques heures) ou **synchro dans les deux sens** via l'API Google Calendar
+- [ ] Deux sens : autorisation Google par compte (scope `calendar.events`, en plus de la connexion Google existante), calendrier cible choisi dans les paramètres, jetons de rafraîchissement stockés chiffrés
+- [ ] App → Google : création, modification, suppression poussées (table de correspondance `eventId` ↔ `googleEventId`, visibilité respectée : PRIVATE non exporté ou exporté sans partage selon le choix)
+- [ ] Google → App : lecture incrémentale (`syncToken`) toutes les quelques minutes, ou notifications push de Google (nécessite l'URL publique HTTPS)
+- [ ] Règle de conflit : dernière modification gagne, journalisée dans `EventHistory`
+- [ ] Remplace la recopie faite aujourd'hui par n8n (workflow « 🏠 Couple »)
+
 ---
 
 ## Roadmap Future
-
-### Synchronisation Google Calendar
-- [ ] Connexion OAuth2 avec scopes Calendar
-- [ ] Import des événements Google → App
-- [ ] Export des événements App → Google
-- [ ] Synchronisation bidirectionnelle en temps réel
 
 ### Import Intelligent d'Événements
 - [ ] Parser emails Doctolib (RDV médicaux)
