@@ -361,7 +361,7 @@ DATABASE_URL="postgresql://..."
 - [x] Reprise des données Neon → SQLite : 71 lignes, comparaison champ par champ identique, 0 clé étrangère cassée ; export gardé dans `data/neon-export-2026-12-11.json`
 - [ ] Fermer le projet Neon (par Anis, après ses tests) puis retirer la ligne `NEON_DATABASE_URL` des fichiers `.env`
 - [x] Script de sauvegarde `npm run db:backup` (`VACUUM INTO` + vérification, 7 dernières gardées dans `data/backups/`)
-- [ ] Lancer la sauvegarde chaque nuit (ligne cron à ajouter, avec accord d'Anis)
+- [x] Sauvegarde chaque nuit à 3 h 30 (crontab de `anis`, log `data/backups/backup.log`)
 - [ ] Prisma 7 quand `@auth/prisma-adapter` le supportera (corrige les 4 failles restantes de la CLI)
 
 ### Phase 16 : Remplacer Notion et n8n (sujet 1) ⏳
@@ -379,7 +379,7 @@ DATABASE_URL="postgresql://..."
 - [ ] Plus tard : OpenAgenda, flux RSS d'autres sites ; pas de scraping Instagram ou TikTok (CGU, fragile)
 
 ### Phase 18 : Synchronisation avec Google Calendar ⏳
-- [ ] Choisir le sens : export seul (abonnement iCal, Google rafraîchit toutes les quelques heures) ou **synchro dans les deux sens** via l'API Google Calendar
+- [x] Sens choisi par Anis (11/12) : **synchro dans les deux sens** via l'API Google Calendar
 - [ ] Deux sens : autorisation Google par compte (scope `calendar.events`, en plus de la connexion Google existante), calendrier cible choisi dans les paramètres, jetons de rafraîchissement stockés chiffrés
 - [ ] App → Google : création, modification, suppression poussées (table de correspondance `eventId` ↔ `googleEventId`, visibilité respectée : PRIVATE non exporté ou exporté sans partage selon le choix)
 - [ ] Google → App : lecture incrémentale (`syncToken`) toutes les quelques minutes, ou notifications push de Google (nécessite l'URL publique HTTPS)
