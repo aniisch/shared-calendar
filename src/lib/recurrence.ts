@@ -61,10 +61,34 @@ export function getRecurrenceOccurrences(
 ): Date[] {
   try {
     const rule = rrulestr(ruleString, { dtstart: startDate });
-    return rule.between(rangeStart, rangeEnd, true).slice(0, maxOccurrences);
+    // L'itérateur s'arrête à maxOccurrences : on ne calcule jamais plus.
+    return rule.between(rangeStart, rangeEnd, true, (_date, i) => i < maxOccurrences);
   } catch (error) {
     console.error("Error parsing recurrence rule:", error);
     return [];
+  }
+}
+
+// Seules les options produites par l'interface sont acceptées : pas de
+// fréquence à l'heure/minute/seconde ni d'expansion BYHOUR/BYMINUTE…, qui
+// permettraient de générer des millions d'occurrences (déni de service).
+const ALLOWED_FREQS = new Set<number>([RRule.DAILY, RRule.WEEKLY, RRule.MONTHLY, RRule.YEARLY]);
+const ALLOWED_OPTIONS = new Set(["freq", "interval", "dtstart", "until", "count", "byweekday", "bymonthday", "wkst", "tzid"]);
+
+export function isAllowedRecurrenceRule(ruleString: string): boolean {
+  if (ruleString.length > 500) return false;
+  try {
+    const rule = rrulestr(ruleString);
+    if (!(rule instanceof RRule)) return false;
+    const options = rule.origOptions as Record<string, unknown>;
+    if (!ALLOWED_FREQS.has(options.freq as number)) return false;
+    const interval = (options.interval as number | undefined) ?? 1;
+    if (!Number.isInteger(interval) || interval < 1 || interval > 365) return false;
+    return Object.keys(options).every(
+      (key) => options[key] === undefined || options[key] === null || ALLOWED_OPTIONS.has(key)
+    );
+  } catch {
+    return false;
   }
 }
 

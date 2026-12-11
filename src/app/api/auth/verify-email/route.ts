@@ -1,11 +1,17 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
+import { AUTH_LIMITS, getClientIp, rateLimit, tooManyRequests } from "@/lib/security";
 
 export async function POST(request: NextRequest) {
   try {
+    const { limit, windowMs } = AUTH_LIMITS.token;
+    if (!rateLimit(`verify:ip:${getClientIp(request.headers)}`, limit, windowMs)) {
+      return tooManyRequests();
+    }
+
     const { token } = await request.json();
 
-    if (!token) {
+    if (typeof token !== "string" || token.length === 0) {
       return NextResponse.json(
         { error: "Token requis" },
         { status: 400 }
@@ -49,16 +55,22 @@ export async function POST(request: NextRequest) {
       );
     }
 
+    // Consommer le jeton de façon atomique (un seul usage)
+    const consumed = await prisma.token.updateMany({
+      where: { id: verificationToken.id, usedAt: null },
+      data: { usedAt: new Date() },
+    });
+    if (consumed.count !== 1) {
+      return NextResponse.json(
+        { error: "Ce lien a déjà été utilisé" },
+        { status: 400 }
+      );
+    }
+
     // Mettre à jour l'utilisateur
     await prisma.user.update({
       where: { email: verificationToken.email },
       data: { emailVerified: new Date() },
-    });
-
-    // Marquer le token comme utilisé
-    await prisma.token.update({
-      where: { id: verificationToken.id },
-      data: { usedAt: new Date() },
     });
 
     return NextResponse.json({

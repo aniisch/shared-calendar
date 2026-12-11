@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
+import { canUseCategory, forbiddenCategory } from "@/lib/security";
 import { todoSchema } from "@/lib/validators";
 import { notifyTodoAssigned, notifyTodoCompleted } from "@/lib/notifications";
 
@@ -120,6 +121,18 @@ export async function PUT(
     }
 
     const data = validationResult.data;
+
+    if (!(await canUseCategory(data.categoryId, session.user.id))) {
+      return forbiddenCategory();
+    }
+
+    // Seul le partenaire peut être assigné
+    if (data.assigneeId && data.assigneeId !== session.user.partnerId) {
+      return NextResponse.json(
+        { error: "Vous ne pouvez assigner qu'à votre partenaire" },
+        { status: 400 }
+      );
+    }
 
     // Mettre à jour le todo
     const todo = await prisma.todo.update({

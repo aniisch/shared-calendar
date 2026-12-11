@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import bcrypt from "bcryptjs";
 import { nanoid } from "nanoid";
 import { prisma } from "@/lib/prisma";
+import { AUTH_LIMITS, getClientIp, rateLimit, tooManyRequests } from "@/lib/security";
 import { registerSchema } from "@/lib/validators";
 import { sendVerificationEmail } from "@/lib/mail";
 
@@ -11,6 +12,11 @@ const MAX_USERS = 2;
 
 export async function POST(request: NextRequest) {
   try {
+    const { limit, windowMs } = AUTH_LIMITS.email;
+    if (!rateLimit(`register:ip:${getClientIp(request.headers)}`, limit, windowMs)) {
+      return tooManyRequests();
+    }
+
     const body = await request.json();
 
     // Validation

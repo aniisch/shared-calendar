@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { isAllowedRecurrenceRule } from "./recurrence";
 
 // Validation de l'inscription
 export const registerSchema = z.object({
@@ -63,7 +64,11 @@ export const eventSchema = z.object({
   categoryId: z.string().optional().nullable(),
   color: z.string().optional().nullable(),
   isRecurring: z.boolean().default(false),
-  recurrenceRule: z.string().optional().nullable(),
+  recurrenceRule: z
+    .string()
+    .optional()
+    .nullable()
+    .refine((rule) => !rule || isAllowedRecurrenceRule(rule), "Récurrence invalide"),
   recurrenceEnd: z.coerce.date().optional().nullable(),
 }).refine(
   (data) => data.endDate >= data.startDate,

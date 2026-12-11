@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
+import { canUseCategory, forbiddenCategory } from "@/lib/security";
 import { todoSchema } from "@/lib/validators";
 import { Prisma, TodoPriority } from "@prisma/client";
 import { notifyTodoAssigned } from "@/lib/notifications";
@@ -115,6 +116,10 @@ export async function POST(request: NextRequest) {
     }
 
     const data = validationResult.data;
+
+    if (!(await canUseCategory(data.categoryId, session.user.id))) {
+      return forbiddenCategory();
+    }
 
     // Vérifier que l'assignee est le partenaire (si spécifié)
     if (data.assigneeId && data.assigneeId !== session.user.partnerId) {

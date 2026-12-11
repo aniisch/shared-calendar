@@ -1,12 +1,18 @@
 import { NextRequest, NextResponse } from "next/server";
 import { nanoid } from "nanoid";
 import { prisma } from "@/lib/prisma";
+import { AUTH_LIMITS, getClientIp, rateLimit, tooManyRequests } from "@/lib/security";
 import { magicLinkSchema } from "@/lib/validators";
 import { sendMagicLinkEmail } from "@/lib/mail";
 
 // POST - Envoyer un magic link
 export async function POST(request: NextRequest) {
   try {
+    const { limit, windowMs } = AUTH_LIMITS.email;
+    if (!rateLimit(`magic:ip:${getClientIp(request.headers)}`, limit, windowMs)) {
+      return tooManyRequests();
+    }
+
     const body = await request.json();
 
     // Validation
@@ -19,6 +25,9 @@ export async function POST(request: NextRequest) {
     }
 
     const { email } = result.data;
+    if (!rateLimit(`magic:email:${email.toLowerCase()}`, AUTH_LIMITS.email.limit, AUTH_LIMITS.email.windowMs)) {
+      return tooManyRequests();
+    }
 
     // Trouver l'utilisateur
     const user = await prisma.user.findUnique({
