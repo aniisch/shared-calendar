@@ -63,7 +63,6 @@ async function main() {
     }
 
     for (const m of data.meetings) {
-      const connect = (ids: string[]) => ({ set: ids.map((notionId) => ({ notionId })) });
       const fields = {
         title: m.title,
         type: m.type as never,
@@ -73,17 +72,22 @@ async function main() {
         organizerId: m.organizerId,
         notes: m.notes,
       };
-      await tx.coupleMeeting.upsert({
+      const meeting = await tx.coupleMeeting.upsert({
         where: { notionId: m.notionId },
-        create: {
-          ...fields,
-          notionId: m.notionId,
-          createdById,
-          topicsDiscussed: { connect: m.topicsDiscussed.map((notionId) => ({ notionId })) },
-          topicsResolved: { connect: m.topicsResolved.map((notionId) => ({ notionId })) },
-        },
-        update: { ...fields, topicsDiscussed: connect(m.topicsDiscussed), topicsResolved: connect(m.topicsResolved) },
+        create: { ...fields, notionId: m.notionId, createdById },
+        update: fields,
       });
+      // Sujets abordés / résolus → ordre du jour de la réunion
+      const resolved = new Set(m.topicsResolved);
+      for (const [position, notionId] of [...new Set([...m.topicsDiscussed, ...m.topicsResolved])].entries()) {
+        const topic = await tx.topic.findUnique({ where: { notionId }, select: { id: true } });
+        if (!topic) continue;
+        await tx.meetingItem.upsert({
+          where: { meetingId_topicId: { meetingId: meeting.id, topicId: topic.id } },
+          create: { meetingId: meeting.id, topicId: topic.id, position, outcome: resolved.has(notionId) ? "RESOLVED" : "PENDING" },
+          update: {},
+        });
+      }
       counts.meetings++;
       if (fields.date && fields.date > new Date()) {
         console.log(`  à ouvrir dans « Nous » pour créer son événement : ${m.title}`);

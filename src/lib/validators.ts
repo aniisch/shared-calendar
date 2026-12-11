@@ -184,15 +184,26 @@ export const activitySchema = z.object({
   doneTogether: z.boolean().optional(),
 });
 
-export const weeklyPlanSchema = z.object({
-  title: z.string().trim().min(1, "Le titre est requis").max(150),
-  activityId: optionalId,
-  startDate: optionalDate,
-  endDate: optionalDate,
-  isAllDay: z.boolean().optional(),
-  responsibleId: optionalId,
-  done: z.boolean().optional(),
-  notes: optionalText(2000),
+// Planifier une activité : date libre
+export const planSchema = z.object({
+  start: z.coerce.date(),
+  isAllDay: z.boolean(),
+});
+
+// Ajouter une activité ou une discussion à l'ordre du jour (réunion donnée ou prochaine)
+export const agendaAddSchema = z
+  .object({
+    activityId: optionalId,
+    topicId: optionalId,
+    meetingId: optionalId,
+  })
+  .refine((v) => !!v.activityId !== !!v.topicId, "Une activité ou une discussion");
+
+// Traiter un point de l'ordre du jour pendant la réunion
+export const agendaItemSchema = z.object({
+  outcome: z.enum(["PENDING", "PLANNED", "LATER", "RESOLVED", "CONTINUE"]),
+  note: optionalText(5000),
+  plan: planSchema.optional(), // activité planifiée
 });
 
 export const monthlySurpriseSchema = z.object({
@@ -214,8 +225,6 @@ export const coupleMeetingSchema = z.object({
   location: optionalText(200),
   notes: optionalText(10000),
   organizerId: optionalId,
-  topicsDiscussedIds: z.array(z.string().max(50)).max(100).optional(),
-  topicsResolvedIds: z.array(z.string().max(50)).max(100).optional(),
 });
 
 export const topicSchema = z.object({
@@ -228,7 +237,6 @@ export const topicSchema = z.object({
 });
 
 export type ActivityInput = z.infer<typeof activitySchema>;
-export type WeeklyPlanInput = z.infer<typeof weeklyPlanSchema>;
 export type MonthlySurpriseInput = z.infer<typeof monthlySurpriseSchema>;
 export type CoupleMeetingInput = z.infer<typeof coupleMeetingSchema>;
 export type TopicInput = z.infer<typeof topicSchema>;
