@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import { Loader2, Bell, Mail, Clock } from "lucide-react";
+import { Loader2, Bell, Clock } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
@@ -15,15 +15,12 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { cn } from "@/lib/utils";
+import { REMINDER_PRESETS } from "@/lib/validators";
+import { DevicePushCard } from "@/components/notifications/device-push-card";
 
 const REMINDER_OPTIONS = [
-  { value: "0", label: "Au moment de l'événement" },
-  { value: "5", label: "5 minutes avant" },
-  { value: "15", label: "15 minutes avant" },
-  { value: "30", label: "30 minutes avant" },
-  { value: "60", label: "1 heure avant" },
-  { value: "120", label: "2 heures avant" },
-  { value: "1440", label: "1 jour avant" },
+  { value: "-1", label: "Aucun rappel" },
+  ...REMINDER_PRESETS.map((r) => ({ value: String(r.value), label: r.long })),
 ];
 
 interface Settings {
@@ -103,6 +100,8 @@ export default function NotificationsSettingsPage() {
 
   return (
     <div className="space-y-6">
+      <DevicePushCard />
+
       <Card>
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
@@ -117,29 +116,11 @@ export default function NotificationsSettingsPage() {
           <div className="flex items-center justify-between">
             <div className="space-y-0.5">
               <Label className="flex items-center gap-2">
-                <Mail className="h-4 w-4" />
-                Notifications par email
-              </Label>
-              <p className="text-sm text-muted-foreground">
-                Recevoir des emails pour les rappels et mises à jour
-              </p>
-            </div>
-            <Switch
-              checked={settings.emailNotifications}
-              onCheckedChange={(checked) =>
-                setSettings((s) => ({ ...s, emailNotifications: checked }))
-              }
-            />
-          </div>
-
-          <div className="flex items-center justify-between">
-            <div className="space-y-0.5">
-              <Label className="flex items-center gap-2">
                 <Bell className="h-4 w-4" />
                 Notifications push
               </Label>
               <p className="text-sm text-muted-foreground">
-                Recevoir des notifications dans l&apos;application
+                Rappels et activité du partenaire sur vos appareils (à activer sur chaque appareil ci-dessus)
               </p>
             </div>
             <Switch

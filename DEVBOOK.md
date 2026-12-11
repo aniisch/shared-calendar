@@ -349,11 +349,15 @@ DATABASE_URL="postgresql://..."
 - [x] `NEXTAUTH_SECRET` changé (11/12, `.env` et `.env.production`)
 
 ### Phase 14 : Logo, PWA et notifications push ⏳
-- [ ] Icônes depuis `public/brand/logo-source.jpg` (coins remplis : favicon, apple-touch-icon 180, 192/512 + maskable)
-- [ ] `manifest.webmanifest` + service worker (app installable sur l'écran d'accueil iOS)
-- [ ] Web Push (`web-push`, clés VAPID) : table `PushSubscription` (un utilisateur, plusieurs appareils), bouton « Activer les notifications »
-- [ ] **Envoi des rappels** : tâche chaque minute (dans le process ou cron → route protégée par jeton) qui lit les `Reminder` échus (récurrences comprises) et envoie le push ; les marquer envoyés
-- [ ] Notifs partenaire (event créé/modifié, todo assigné) en push en plus de la cloche ; préférences par type dans `/settings/notifications`
+- [x] Icônes depuis le logo, coins remplis par un dégradé (`node scripts/make-icons.mjs`) : `src/app/icon.png`, `src/app/apple-icon.png`, `public/icons/*` (192, 512, maskable)
+- [x] `src/app/manifest.ts` + `public/sw.js` (push + ouverture au toucher) + métadonnées iOS : app installable
+- [x] Web Push (`web-push`, clés VAPID dans les `.env`) : table `PushSubscription`, routes `/api/push/{key,subscribe,test}`, endpoints limités aux services push connus (anti-SSRF), carte « Notifications sur cet appareil » dans les paramètres (guide l'installation sur iPhone)
+- [x] **Envoi des rappels** chaque minute dans le process Next (`src/instrumentation.ts` → `src/lib/reminder-worker.ts`), récurrences comprises, un seul envoi par occurrence (`ReminderDelivery`), au propriétaire et au partenaire si l'événement est partagé ; testé (sélection, doublons, chiffrement VAPID de bout en bout)
+- [x] Choix des rappels dans le formulaire d'événement (rappel par défaut des paramètres présélectionné, « Aucun » possible)
+- [x] Activité du partenaire (événement partagé créé/modifié/supprimé, tâche assignée/terminée, invitation) aussi en push ; interrupteur email retiré (aucun email de rappel)
+- [x] Corrigé au passage : modifier une occurrence d'un événement récurrent (id inexistant) et perte de la récurrence à la modification
+- [ ] **Test sur iPhone** : nécessite le HTTPS, donc la route Cloudflare (le push est refusé en `http://192.168.1.29`)
+- [ ] Préférences par type de notification (plus tard, si besoin)
 
 ### Phase 15 : Base de données locale ⏳
 - [x] Neon (cloud) → **SQLite** local : `data/calendar.db` (prod) et `data/dev.db` (dev), mode WAL, dossier `data/` en 700 et ignoré par git (11/12)

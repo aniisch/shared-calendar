@@ -1,5 +1,6 @@
 import { prisma } from "@/lib/prisma";
 import { NotificationType } from "@prisma/client";
+import { sendPushToUser } from "@/lib/push";
 
 interface CreateNotificationParams {
   userId: string;
@@ -8,6 +9,9 @@ interface CreateNotificationParams {
   message: string;
   eventId?: string;
   todoId?: string;
+  // Envoyer aussi une notification push sur les appareils (si l'utilisateur
+  // ne l'a pas désactivé dans ses paramètres). false : l'appelant s'en charge.
+  push?: boolean;
 }
 
 export async function createNotification({
@@ -17,9 +21,10 @@ export async function createNotification({
   message,
   eventId,
   todoId,
+  push = true,
 }: CreateNotificationParams) {
   try {
-    return await prisma.notification.create({
+    const notification = await prisma.notification.create({
       data: {
         userId,
         type,
@@ -29,6 +34,23 @@ export async function createNotification({
         todoId,
       },
     });
+
+    if (push) {
+      const settings = await prisma.userSettings.findUnique({
+        where: { userId },
+        select: { pushNotifications: true },
+      });
+      if (settings?.pushNotifications !== false) {
+        await sendPushToUser(userId, {
+          title,
+          body: message,
+          url: todoId ? "/todos" : "/calendar",
+          tag: `notification-${notification.id}`,
+        }).catch((error) => console.error("[push] notification", error));
+      }
+    }
+
+    return notification;
   } catch (error) {
     console.error("Erreur création notification:", error);
     return null;

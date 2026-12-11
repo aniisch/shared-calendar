@@ -148,6 +148,14 @@ export async function PUT(
         isRecurring: data.isRecurring,
         recurrenceRule: data.recurrenceRule,
         recurrenceEnd: data.recurrenceEnd,
+        // Rappels fournis : on remplace l'ensemble (les envois déjà faits
+        // partent avec, en cascade)
+        ...(data.reminders !== undefined && {
+          reminders: {
+            deleteMany: {},
+            create: [...new Set(data.reminders)].map((time) => ({ time, type: "NOTIFICATION" as const })),
+          },
+        }),
       },
       include: {
         category: true,

@@ -41,6 +41,17 @@ export function CalendarView() {
   const [events, setEvents] = useState<CalendarEvent[]>([]);
   const [categories, setCategories] = useState<Category[]>([]);
   const [isLoading, setIsLoading] = useState(false);
+  // Rappel par défaut des paramètres (-1 = aucun), proposé à la création
+  const [defaultReminder, setDefaultReminder] = useState(30);
+
+  useEffect(() => {
+    fetch("/api/user/settings")
+      .then((r) => (r.ok ? r.json() : null))
+      .then((s) => {
+        if (s && typeof s.reminderDefault === "number") setDefaultReminder(s.reminderDefault);
+      })
+      .catch(() => {});
+  }, []);
 
   // Modal state
   const [showEventForm, setShowEventForm] = useState(false);
@@ -195,7 +206,8 @@ export function CalendarView() {
   const handleUpdateEvent = async (data: EventInput) => {
     if (!editingEvent) return;
 
-    const response = await fetch(`/api/events/${editingEvent.id}`, {
+    // Une occurrence d'événement récurrent modifie toute la série
+    const response = await fetch(`/api/events/${editingEvent.seriesId ?? editingEvent.id}`, {
       method: "PUT",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(data),
@@ -233,26 +245,33 @@ export function CalendarView() {
         title: editingEvent.title,
         description: editingEvent.description,
         location: editingEvent.location,
-        startDate: new Date(editingEvent.startDate),
-        endDate: new Date(editingEvent.endDate),
+        // Occurrence d'une série : on édite la série, donc ses propres dates
+        startDate: new Date(editingEvent.seriesStartDate ?? editingEvent.startDate),
+        endDate: new Date(editingEvent.seriesEndDate ?? editingEvent.endDate),
         isAllDay: editingEvent.isAllDay,
         visibility: editingEvent.visibility,
         status: editingEvent.status,
         categoryId: editingEvent.category?.id || null,
         color: editingEvent.color,
+        isRecurring: editingEvent.isRecurring ?? false,
+        recurrenceRule: editingEvent.recurrenceRule ?? null,
+        recurrenceEnd: editingEvent.recurrenceEnd ? new Date(editingEvent.recurrenceEnd) : null,
+        reminders: editingEvent.reminders?.map((r) => r.time) ?? [],
       };
     }
 
+    const reminders = defaultReminder >= 0 ? [defaultReminder] : [];
     if (selectedDate) {
       const endDate = new Date(selectedDate);
       endDate.setHours(endDate.getHours() + 1);
       return {
         startDate: selectedDate,
         endDate,
+        reminders,
       };
     }
 
-    return undefined;
+    return { reminders };
   };
 
   return (
@@ -357,7 +376,7 @@ export function CalendarView() {
         open={showEventForm}
         onOpenChange={setShowEventForm}
         onSubmit={editingEvent ? handleUpdateEvent : handleCreateEvent}
-        onDelete={editingEvent ? () => handleDeleteEvent(editingEvent.id) : undefined}
+        onDelete={editingEvent ? () => handleDeleteEvent(editingEvent.seriesId ?? editingEvent.id) : undefined}
         defaultValues={getFormDefaultValues()}
         categories={categories}
         mode={editingEvent ? "edit" : "create"}

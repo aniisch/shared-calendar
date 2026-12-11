@@ -75,6 +75,7 @@ export async function GET(request: NextRequest) {
       },
       include: {
         category: true,
+        reminders: { select: { time: true }, orderBy: { time: "asc" } },
         owner: {
           select: {
             id: true,
@@ -100,6 +101,7 @@ export async function GET(request: NextRequest) {
       },
       include: {
         category: true,
+        reminders: { select: { time: true }, orderBy: { time: "asc" } },
         owner: {
           select: {
             id: true,
@@ -110,8 +112,15 @@ export async function GET(request: NextRequest) {
       },
     });
 
-    // Expandre les événements récurrents en instances
-    const expandedEvents: typeof regularEvents = [];
+    // Expandre les événements récurrents en instances. seriesId / series*Date
+    // permettent au formulaire de modifier la série (l'id d'une instance
+    // n'existe pas en base).
+    type CalendarItem = (typeof regularEvents)[number] & {
+      seriesId?: string;
+      seriesStartDate?: Date;
+      seriesEndDate?: Date;
+    };
+    const expandedEvents: CalendarItem[] = [];
 
     for (const event of recurringEvents) {
       if (!event.recurrenceRule) continue;
@@ -129,6 +138,9 @@ export async function GET(request: NextRequest) {
         expandedEvents.push({
           ...event,
           id: `${event.id}_${occurrence.getTime()}`, // ID unique pour chaque instance
+          seriesId: event.id,
+          seriesStartDate: event.startDate,
+          seriesEndDate: event.endDate,
           startDate: occurrence,
           endDate: addMilliseconds(occurrence, eventDuration),
         });
@@ -136,7 +148,7 @@ export async function GET(request: NextRequest) {
     }
 
     // Combiner tous les événements
-    const allEvents = [...regularEvents, ...expandedEvents].sort(
+    const allEvents: CalendarItem[] = [...regularEvents, ...expandedEvents].sort(
       (a, b) => a.startDate.getTime() - b.startDate.getTime()
     );
 
@@ -147,10 +159,10 @@ export async function GET(request: NextRequest) {
         return event;
       }
 
-      // Événement du partenaire - appliquer la visibilité
+      // Événement du partenaire - appliquer la visibilité (ses rappels restent les siens)
       switch (event.visibility) {
         case "SHARED":
-          return event; // Tout visible
+          return { ...event, reminders: undefined }; // Tout visible
         case "BUSY_ONLY":
           return toBusyOnlyEvent(event);
         case "PRIVATE":
@@ -199,6 +211,17 @@ export async function POST(request: NextRequest) {
       return forbiddenCategory();
     }
 
+    // Rappels : ceux du formulaire, sinon le rappel par défaut des paramètres
+    let reminderTimes = data.reminders;
+    if (reminderTimes === undefined) {
+      const settings = await prisma.userSettings.findUnique({
+        where: { userId: session.user.id },
+        select: { reminderDefault: true },
+      });
+      const fallback = settings?.reminderDefault ?? 30;
+      reminderTimes = fallback >= 0 ? [fallback] : [];
+    }
+
     // Créer l'événement
     const event = await prisma.event.create({
       data: {
@@ -216,6 +239,9 @@ export async function POST(request: NextRequest) {
         isRecurring: data.isRecurring,
         recurrenceRule: data.recurrenceRule,
         recurrenceEnd: data.recurrenceEnd,
+        reminders: {
+          create: [...new Set(reminderTimes)].map((time) => ({ time, type: "NOTIFICATION" as const })),
+        },
       },
       include: {
         category: true,
