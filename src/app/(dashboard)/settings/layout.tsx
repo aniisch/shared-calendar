@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { User, Palette, Bell, Tags, Heart } from "lucide-react";
+import { User, Palette, Bell, Tags, Heart, CalendarSync } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 const settingsNav = [
@@ -30,6 +30,11 @@ const settingsNav = [
     title: "Partenaire",
     href: "/settings/partner",
     icon: Heart,
+  },
+  {
+    title: "Google Agenda",
+    href: "/settings/google",
+    icon: CalendarSync,
   },
 ];
 

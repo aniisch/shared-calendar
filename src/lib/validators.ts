@@ -239,6 +239,14 @@ export const topicSchema = z.object({
 // Idées du moment : réaction (null = retirer) et filtres de la liste
 export const ideaReactionSchema = z.object({ value: z.enum(["LIKE", "HIDE"]).nullable() });
 
+// Réglages de la synchro Google Agenda
+export const googleCalendarSettingsSchema = z.object({
+  calendarId: z.string().trim().min(1).max(300).optional(),
+  exportPrivate: z.boolean().optional(),
+  includePartnerShared: z.boolean().optional(),
+  importVisibility: z.enum(["PRIVATE", "SHARED", "BUSY_ONLY"]).optional(),
+});
+
 export const ideaQuerySchema = z.object({
   when: z.enum(["all", "weekend", "week", "month"]).catch("all"),
   view: z.enum(["all", "liked", "hidden"]).catch("all"),

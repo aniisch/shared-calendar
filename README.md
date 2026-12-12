@@ -67,6 +67,13 @@ Organisé autour de la **réunion de couple**, où l'on passe en revue deux sort
 
   Ensuite, dans Instagram ou TikTok : **Partager** → (Plus / Autres) → **« Ajouter à Nous »**. Safari s'ouvre sur la fiche d'une nouvelle activité, avec le lien déjà rempli et un titre provisoire (« Idée vue sur Instagram ») à remplacer avant d'enregistrer. Si Safari demande de se connecter, on revient sur la fiche juste après.
 
+### Synchronisation Google Agenda
+- Dans les deux sens, par compte (Paramètres → Google Agenda) : on autorise l'accès à ses agendas Google, puis on choisit l'agenda à synchroniser (conseil : un agenda dédié « Couple »)
+- App → Google : mes événements (les privés seulement si demandé, marqués « privé » chez Google), et ceux partagés par mon/ma partenaire si demandé (en lecture seule)
+- Google → App : ce qui est ajouté, modifié ou supprimé dans l'agenda choisi arrive dans l'app ; visibilité au choix (« Occupé » par défaut)
+- Toutes les 2 minutes, ou « Synchroniser maintenant » ; en cas de modification des deux côtés, la plus récente gagne (historique de l'événement)
+- Limites : les occurrences modifiées une à une dans une série Google ne sont pas reprises ; les événements terminés depuis plus de 30 jours ne sont pas synchronisés
+
 ### Notifications et rappels
 - **App installable** (PWA) : sur iPhone, Partager → « Sur l'écran d'accueil »
 - **Notifications push** sur chaque appareil activé (Paramètres → Notifications), avec bouton de test
@@ -111,6 +118,7 @@ Organisé autour de la **réunion de couple**, où l'on passe en revue deux sort
 - **web-push** (VAPID) pour les notifications, service worker `public/sw.js`
 - **Rappels** envoyés chaque minute par le serveur Next.js lui-même (`src/instrumentation.ts`), sans cron ni service externe ; `REMINDERS_WORKER=off` les désactive
 - **Idées du moment** relues une fois par jour par le même serveur (`src/lib/ideas.ts`) ; `IDEAS_FETCH=off` le désactive
+- **Synchro Google Agenda** toutes les 2 minutes (`src/lib/google-calendar.ts`, API REST Google sans dépendance) ; jetons de rafraîchissement chiffrés en AES-256-GCM avec une clé dérivée de `NEXTAUTH_SECRET` (`src/lib/secret-box.ts`) ; `GOOGLE_SYNC=off` la désactive
 - **Nodemailer** pour les emails SMTP (connexion et invitation uniquement)
 - **bcrypt** pour le hachage des mots de passe
 - Sécurité : limitation des tentatives de connexion, liste d'emails autorisés, en-têtes de sécurité, jetons à usage unique
@@ -271,6 +279,11 @@ NEXTAUTH_URL="https://votre-domaine.com"
 NEXTAUTH_SECRET="nouveau-secret-genere"
 ```
 
+### Google OAuth Console (synchro Google Agenda)
+- [ ] API « Google Calendar API » activée dans le projet
+- [ ] Écran de consentement : scopes `calendar.events` et `calendar.calendarlist.readonly` ajoutés, application **publiée** (en mode « Test », Google fait expirer l'autorisation au bout de 7 jours)
+- [ ] URI de redirection autorisée : `https://<votre-domaine>/api/google/calendar/callback`
+
 ### Google OAuth Console
 - [ ] Ajouter `https://votre-domaine.com` aux origines autorisées
 - [ ] Ajouter `https://votre-domaine.com/api/auth/callback/google` aux URIs de redirection
@@ -291,9 +304,9 @@ NEXTAUTH_SECRET="nouveau-secret-genere"
 ## Roadmap
 
 ### Synchronisation Google Calendar (dans les deux sens)
-- [ ] Autorisation Google par compte, calendrier cible au choix
-- [ ] Envoi des événements de l'app vers Google (visibilité respectée)
-- [ ] Lecture incrémentale des changements Google
+- [x] Autorisation Google par compte, calendrier cible au choix
+- [x] Envoi des événements de l'app vers Google (visibilité respectée)
+- [x] Lecture incrémentale des changements Google
 
 ### Idées de sorties à Paris
 - [x] Collecte quotidienne (open data « Que Faire à Paris », flux RSS Sortiraparis), triée par catégories

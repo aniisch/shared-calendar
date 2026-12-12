@@ -66,14 +66,15 @@ model User {
   eventHistory EventHistory[]
 
   // Espace « Nous » (remplace la page Notion du couple)
-  createdActivities    Activity[]        @relation("ActivityCreator")
+  createdActivities    Activity[]          @relation("ActivityCreator")
   ideaReactions        IdeaReaction[]
-  createdSurprises     MonthlySurprise[] @relation("SurpriseCreator")
-  responsibleSurprises MonthlySurprise[] @relation("SurpriseResponsible")
-  createdMeetings      CoupleMeeting[]   @relation("MeetingCreator")
-  organizedMeetings    CoupleMeeting[]   @relation("MeetingOrganizer")
-  createdTopics        Topic[]           @relation("TopicCreator")
-  raisedTopics         Topic[]           @relation("TopicRaiser")
+  googleCalendar       GoogleCalendarLink?
+  createdSurprises     MonthlySurprise[]   @relation("SurpriseCreator")
+  responsibleSurprises MonthlySurprise[]   @relation("SurpriseResponsible")
+  createdMeetings      CoupleMeeting[]     @relation("MeetingCreator")
+  organizedMeetings    CoupleMeeting[]     @relation("MeetingOrganizer")
+  createdTopics        Topic[]             @relation("TopicCreator")
+  raisedTopics         Topic[]             @relation("TopicRaiser")
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -805,4 +806,59 @@ model IdeaSourceRun {
   ok        Boolean
   count     Int        @default(0)
   error     String?
+}
+
+// ---------------------------------------------------------------------------
+// Synchronisation avec Google Agenda (phase 18), par compte, dans les deux
+// sens. Le jeton de rafraîchissement est chiffré (src/lib/secret-box.ts).
+// ---------------------------------------------------------------------------
+
+model GoogleCalendarLink {
+  id     String @id @default(cuid())
+  userId String @unique
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  googleEmail     String?
+  refreshTokenEnc String // AES-256-GCM
+  calendarId      String? // null = pas encore choisi (pas de synchro)
+  calendarName    String?
+
+  // Réglages
+  exportPrivate        Boolean         @default(false) // envoyer aussi mes événements privés (en « privé » côté Google)
+  includePartnerShared Boolean         @default(false) // copier les événements partagés de mon/ma partenaire
+  importVisibility     EventVisibility @default(BUSY_ONLY) // visibilité des événements venus de Google
+
+  // État
+  syncToken  String? // lecture incrémentale Google
+  lastSyncAt DateTime?
+  lastError  String?
+
+  events GoogleEventMap[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+enum GoogleEventOrigin {
+  APP // créé dans l'app, envoyé à Google
+  GOOGLE // venu de Google
+}
+
+// Correspondance événement de l'app ↔ événement Google. Pas de clé étrangère
+// vers Event : quand l'événement est supprimé dans l'app, la ligne reste
+// pour supprimer aussi la copie Google.
+model GoogleEventMap {
+  id            String             @id @default(cuid())
+  linkId        String
+  link          GoogleCalendarLink @relation(fields: [linkId], references: [id], onDelete: Cascade)
+  eventId       String
+  googleEventId String
+  origin        GoogleEventOrigin
+  etag          String?
+  syncedAt      DateTime // updatedAt de l'événement au dernier échange
+
+  createdAt DateTime @default(now())
+
+  @@unique([linkId, eventId])
+  @@unique([linkId, googleEventId])
 }
