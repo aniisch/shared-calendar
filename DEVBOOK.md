@@ -385,13 +385,14 @@ DATABASE_URL="postgresql://..."
 - [x] Partage de lien : `/nous?url=…&text=…` ouvre une nouvelle activité préremplie ; `share_target` du manifest pour Android ; Raccourci iOS documenté dans le README (Safari ne gère pas le Share Target)
 - [ ] Plus tard : OpenAgenda, autres flux RSS, tri assisté par Claude ; pas de scraping Instagram ou TikTok (CGU, fragile)
 
-### Phase 18 : Synchronisation avec Google Calendar 🟡 (code en ligne, en attente de la config Google)
+### Phase 18 : Synchronisation avec Google Calendar ✅
 - [x] Sens choisi par Anis (11/12) : **synchro dans les deux sens** via l'API Google Calendar
 - [x] Autorisation Google par compte, séparée de la connexion (`/api/google/calendar/connect` → `callback`, état anti-CSRF en cookie, scopes `calendar.events` + `calendar.calendarlist.readonly`, `access_type=offline`), agenda choisi dans Paramètres → Google Agenda, jeton de rafraîchissement chiffré (`secret-box.ts`, AES-256-GCM, clé HKDF du secret NextAuth)
 - [x] App → Google (`src/lib/google-calendar.ts`, API REST sans dépendance) : `GoogleEventMap` `eventId` ↔ `googleEventId` (sans clé étrangère, pour supprimer la copie quand l'événement disparaît) ; PRIVATE non exporté sauf réglage (alors « private » chez Google) ; événements SHARED du partenaire en option (lecture seule)
 - [x] Google → App : lecture incrémentale (`syncToken`, relecture complète si 410) toutes les 2 minutes (`GOOGLE_SYNC=off`) ; visibilité des événements importés réglable (BUSY_ONLY par défaut) ; RRULE reprises si `isAllowedRecurrenceRule`
 - [x] Conflit : la modification la plus récente gagne, changements venus de Google journalisés dans `EventHistory` (`source: "google"`)
-- [ ] Config Google Cloud par Anis (API activée, scopes, app publiée, URI de redirection), puis connexion des deux comptes et test réel
+- [x] Config Google Cloud par Anis le 12/12 (API activée, URI de redirection, branding + page `/confidentialite`, app publiée) ; compte d'Anis connecté à un agenda dédié, synchro vérifiée
+- [ ] Connexion du compte de la partenaire
 - [ ] Remplace la recopie faite aujourd'hui par n8n (workflow « 🏠 Couple ») : à désactiver ensuite, sur accord d'Anis
 - Limites connues : occurrences modifiées individuellement dans une série Google ignorées ; fenêtre de 30 jours dans le passé
 
