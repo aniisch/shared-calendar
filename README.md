@@ -58,12 +58,14 @@ Organisé autour de la **réunion de couple**, où l'on passe en revue deux sort
 
 #### Partager un lien vers l'app
 - **Android** : l'app installée apparaît dans le menu Partager.
-- **iPhone** (Safari ne permet pas aux apps web de recevoir un partage) : créer un Raccourci « Ajouter à Nous » dans l'app Raccourcis :
-  1. Réglages du raccourci : « Afficher dans la feuille de partage », types acceptés : URL et texte
-  2. Action « Encoder en URL » sur l'entrée du raccourci
-  3. Action « Ouvrir les URL » avec `https://<votre-domaine>/nous?url=` suivi du résultat encodé
-  
-  Dans Instagram ou TikTok : Partager → « Ajouter à Nous ». Le lien s'ouvre dans Safari (il faut y être connecté une première fois).
+- **iPhone** : Safari ne permet pas aux apps web de recevoir un partage, donc on passe par un Raccourci iOS (à faire une fois par téléphone) :
+  1. App **Raccourcis** → **+** → renommer le raccourci en **« Ajouter à Nous »**
+  2. Icône **ⓘ** (détails) → activer **« Afficher dans la feuille de partage »** ; dans le bloc « Recevoir … en entrée », ne garder que **URL** et **Texte**
+  3. Ajouter l'action **« Encoder en URL »** (elle prend l'entrée du raccourci)
+  4. Ajouter l'action **« Texte »** : `https://<votre-domaine>/nous?url=` puis insérer la variable **« Texte encodé en URL »** juste après le `=`
+  5. Ajouter l'action **« Ouvrir les URL »** (elle prend le texte) → **OK**
+
+  Ensuite, dans Instagram ou TikTok : **Partager** → (Plus / Autres) → **« Ajouter à Nous »**. Safari s'ouvre sur la fiche d'une nouvelle activité, avec le lien déjà rempli et un titre provisoire (« Idée vue sur Instagram ») à remplacer avant d'enregistrer. Si Safari demande de se connecter, on revient sur la fiche juste après.
 
 ### Notifications et rappels
 - **App installable** (PWA) : sur iPhone, Partager → « Sur l'écran d'accueil »
