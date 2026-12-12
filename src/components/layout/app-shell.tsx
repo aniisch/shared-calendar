@@ -6,15 +6,34 @@ import { usePathname } from "next/navigation";
 import { ChevronLeft } from "lucide-react";
 
 import { NotificationBell } from "@/components/notifications";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { cn } from "@/lib/utils";
 import { NAV_ITEMS, isActive, pageTitle } from "./nav";
 
+interface ShellUser { name: string | null; image: string | null }
+
+/** Avatar (photo ou initiales) qui mène à « Moi ». */
+function MeButton({ user, active, withName }: { user: ShellUser; active: boolean; withName?: boolean }) {
+  const initials = (user.name ?? "?").split(/\s+/).map((w) => w[0]).join("").slice(0, 2).toUpperCase();
+  return (
+    <Link href="/moi" aria-label="Moi : profil et réglages" aria-current={active ? "page" : undefined}
+      className={cn("flex items-center gap-3 rounded-full", withName && "rounded-lg px-2 py-2 hover:bg-muted", withName && active && "bg-primary/10")}>
+      <Avatar className={cn("h-9 w-9", active && "ring-2 ring-primary ring-offset-2 ring-offset-background")}>
+        {user.image && <AvatarImage src={user.image} alt="" />}
+        <AvatarFallback className="bg-primary/15 text-primary text-sm font-semibold">{initials}</AvatarFallback>
+      </Avatar>
+      {withName && <span className={cn("text-sm font-medium truncate", active ? "text-primary" : "text-muted-foreground")}>{user.name ?? "Moi"}</span>}
+    </Link>
+  );
+}
+
 // Coquille de l'app connectée :
-// - mobile : barre du haut (logo, titre, cloche) + barre d'onglets en bas ;
-// - ordinateur : colonne à gauche (logo, onglets, cloche).
-export function AppShell({ children }: { children: React.ReactNode }) {
+// - mobile : barre du haut (logo, titre, cloche, avatar → Moi) + barre d'onglets en bas ;
+// - ordinateur : colonne à gauche (logo, cloche, onglets, avatar → Moi en bas).
+export function AppShell({ user, children }: { user: ShellUser; children: React.ReactNode }) {
   const pathname = usePathname();
   const inSettings = pathname.startsWith("/settings/");
+  const onMe = pathname === "/moi" || pathname.startsWith("/settings");
 
   return (
     <div className="min-h-dvh bg-background md:flex">
@@ -41,6 +60,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             );
           })}
         </nav>
+        <div className="mt-auto border-t pt-3">
+          <MeButton user={user} active={onMe} withName />
+        </div>
       </aside>
 
       <div className="flex-1 min-w-0">
@@ -58,6 +80,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             )}
             <h1 className="flex-1 truncate text-lg font-semibold">{pageTitle(pathname)}</h1>
             <NotificationBell />
+            <MeButton user={user} active={onMe} />
           </div>
         </header>
 

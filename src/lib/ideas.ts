@@ -125,6 +125,9 @@ const SORTIRAPARIS_RUBRICS: Record<string, ActivityCategory | "KEEP"> = {
   "actualites/salons": "KEEP",
 };
 
+// Articles hors sujet (pas des sorties) même dans une rubrique gardée
+export const OFF_TOPIC = /jeux? vid[ée]o|\b(ps5|xbox|nintendo|switch 2)\b|id[ée]es? cadeaux?|calendriers? de l.avent/i;
+
 /** Rubrique d'un lien Sortiraparis : catégorie, null (gardée sans catégorie) ou undefined (écartée). */
 export function sortiraparisRubric(url: string): ActivityCategory | null | undefined {
   try {
@@ -204,6 +207,7 @@ export async function fetchSortiraparis(): Promise<IdeaInput[]> {
     if (!url || !title) continue;
     const category = sortiraparisRubric(url);
     if (category === undefined) continue; // rubrique écartée (jeux vidéo, trafic, shopping…)
+    if (OFF_TOPIC.test(title)) continue; // guides cadeaux, jeux vidéo… rangés dans une rubrique gardée
     const id = new URL(url).pathname.match(/\/(\d+)-/)?.[1];
     if (!id) continue;
     out.push({

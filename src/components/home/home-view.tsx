@@ -199,7 +199,7 @@ export function HomeView() {
             </div>
           </Section>
 
-          <Section title={data.ideasLiked ? "Vos coups de cœur ce week-end" : "Ce week-end à Paris"} icon={Sparkles} href="/nous?tab=ideas" action="Plus d'idées">
+          <Section title={data.ideasLiked ? "Vos coups de cœur ce week-end" : "Ce week-end à Paris"} icon={Sparkles} href="/idees" action="Plus d'idées">
             {data.ideas.length === 0 ? (
               <p className="text-sm text-muted-foreground">Pas d&apos;idée pour ce week-end pour l&apos;instant.</p>
             ) : (

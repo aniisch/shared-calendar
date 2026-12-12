@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import {
   CalendarCheck, CalendarPlus, Check, ChevronRight, Clock, ExternalLink, Gift, ListPlus, Lock, MapPin,
-  Lightbulb, MessageCircle, Pencil, Plus, RotateCcw, Sparkles, Users, X,
+  MessageCircle, Pencil, Plus, RotateCcw, Sparkles, Users, X,
 } from "lucide-react";
 import { toast } from "sonner";
 
@@ -12,7 +12,6 @@ import { Card, CardContent } from "@/components/ui/card";
 import { cn } from "@/lib/utils";
 import { Chip, Empty } from "./bits";
 import { FieldDialog, type Field, type FormValues } from "./field-dialog";
-import { IdeasView } from "./ideas-view";
 import {
   BUDGETS, CATEGORIES, MEETING_STATUS, MEETING_TEMPLATE, MEETING_TYPES, SURPRISE_STATUS, TOPIC_PRIORITY, TOPIC_STATUS,
   api, currentMonth, formatDay, fromDateInput, fromDateTimeInput, monthLabel, options, peopleOptions, personName,
@@ -50,12 +49,11 @@ interface Surprise {
   secretNotes: string | null; activityId: string | null; activity: { title: string } | null; responsibleId: string | null; hidden: boolean;
 }
 
-type Tab = "meeting" | "activities" | "topics" | "ideas" | "surprise";
+type Tab = "meeting" | "activities" | "topics" | "surprise";
 const TABS: { id: Tab; label: string; icon: typeof Plus }[] = [
   { id: "meeting", label: "Réunion", icon: Users },
   { id: "activities", label: "Activités", icon: Sparkles },
   { id: "topics", label: "Discussions", icon: MessageCircle },
-  { id: "ideas", label: "Idées", icon: Lightbulb },
   { id: "surprise", label: "Surprise", icon: Gift },
 ];
 
@@ -121,7 +119,7 @@ export function NousView() {
     queueMicrotask(reload);
   }, [reload]);
 
-  // Onglet demandé par l'URL (/nous?tab=ideas depuis l'accueil)
+  // Onglet demandé par l'URL (/nous?tab=activities…)
   useEffect(() => {
     const wanted = new URLSearchParams(window.location.search).get("tab");
     if (wanted && TABS.some((t) => t.id === wanted)) {
@@ -305,7 +303,6 @@ export function NousView() {
     meeting: { label: nextMeeting ? "Réunion" : "Préparer", onClick: () => editMeeting() },
     activities: { label: "Activité", onClick: () => editActivity() },
     topics: { label: "Discussion", onClick: () => editTopic() },
-    ideas: { label: "Lien", onClick: () => editActivity() },
     surprise: { label: "Surprise", onClick: () => editSurprise() },
   };
 
@@ -548,8 +545,6 @@ export function NousView() {
       )}
 
       {/* ================= Surprise du mois ================= */}
-      {!loading && tab === "ideas" && <IdeasView info={info} onActivityAdded={reload} />}
-
       {!loading && tab === "surprise" && (
         <div className="space-y-3">
           {!surpriseThisMonth && info && (

@@ -1,6 +1,7 @@
-import { CalendarDays, Heart, Home, ListTodo, User, type LucideIcon } from "lucide-react";
+import { CalendarDays, Heart, Home, ListTodo, Sparkles, type LucideIcon } from "lucide-react";
 
-// Les 5 entrées de l'app : barre d'onglets en bas (mobile), colonne à gauche (ordinateur).
+// Les 5 onglets : barre en bas (mobile), colonne à gauche (ordinateur).
+// « Moi » (profil, réglages) est l'avatar en haut à droite.
 export interface NavItem {
   href: string;
   label: string;
@@ -14,7 +15,7 @@ export const NAV_ITEMS: NavItem[] = [
   { href: "/calendar", label: "Agenda", icon: CalendarDays },
   { href: "/nous", label: "Nous", icon: Heart },
   { href: "/todos", label: "Tâches", icon: ListTodo },
-  { href: "/moi", label: "Moi", icon: User, also: ["/settings"] },
+  { href: "/idees", label: "Idées", icon: Sparkles },
 ];
 
 export function isActive(item: NavItem, pathname: string) {
@@ -30,5 +31,6 @@ export function pageTitle(pathname: string): string {
     };
     return titles[pathname.split("/")[2]] ?? "Réglages";
   }
+  if (pathname === "/moi") return "Moi";
   return NAV_ITEMS.find((item) => isActive(item, pathname))?.label ?? "Calendrier Couple";
 }
