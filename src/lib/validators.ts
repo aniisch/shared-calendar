@@ -158,3 +158,85 @@ export type CategoryInput = z.infer<typeof categorySchema>;
 export type PartnerInviteInput = z.infer<typeof partnerInviteSchema>;
 export type ProfileInput = z.infer<typeof profileSchema>;
 export type SettingsInput = z.infer<typeof settingsSchema>;
+
+// ===========================================
+// Espace « Nous » (activités, semaine, surprise du mois, réunions, sujets)
+// ===========================================
+// responsibleId / organizerId / raisedById : id d'un des deux partenaires,
+// ou null pour « les deux » (vérifié côté API).
+const optionalText = (max: number) => z.string().trim().max(max).optional().nullable();
+const optionalDate = z.coerce.date().optional().nullable();
+const optionalId = z.string().max(50).optional().nullable();
+
+export const activitySchema = z.object({
+  title: z.string().trim().min(1, "Le titre est requis").max(150),
+  category: z.enum(["ACTIVE", "CREATIVE", "FOOD", "CULTURE", "COZY"]).optional().nullable(),
+  budget: z.enum(["FREE", "LOW", "MEDIUM", "HIGH"]).optional().nullable(),
+  location: optionalText(200),
+  link: z
+    .string()
+    .trim()
+    .max(500)
+    .refine((v) => v === "" || /^https?:\/\//i.test(v), "Le lien doit commencer par http(s)://")
+    .optional()
+    .nullable(),
+  notes: optionalText(2000),
+  doneTogether: z.boolean().optional(),
+});
+
+// Planifier une activité : date libre
+export const planSchema = z.object({
+  start: z.coerce.date(),
+  isAllDay: z.boolean(),
+});
+
+// Ajouter une activité ou une discussion à l'ordre du jour (réunion donnée ou prochaine)
+export const agendaAddSchema = z
+  .object({
+    activityId: optionalId,
+    topicId: optionalId,
+    meetingId: optionalId,
+  })
+  .refine((v) => !!v.activityId !== !!v.topicId, "Une activité ou une discussion");
+
+// Traiter un point de l'ordre du jour pendant la réunion
+export const agendaItemSchema = z.object({
+  outcome: z.enum(["PENDING", "PLANNED", "LATER", "RESOLVED", "CONTINUE"]),
+  note: optionalText(5000),
+  plan: planSchema.optional(), // activité planifiée
+});
+
+export const monthlySurpriseSchema = z.object({
+  title: z.string().trim().min(1, "Le titre est requis").max(150),
+  month: z.string().regex(/^\d{4}-(0[1-9]|1[0-2])$/, "Mois invalide (AAAA-MM)"),
+  date: optionalDate,
+  status: z.enum(["NOT_YET", "PREPARING", "DONE"]).optional(),
+  activityId: optionalId,
+  responsibleId: optionalId,
+  secretNotes: optionalText(2000),
+});
+
+export const coupleMeetingSchema = z.object({
+  title: z.string().trim().min(1, "Le titre est requis").max(150),
+  type: z.enum(["MONTHLY", "EXCEPTIONAL"]).optional(),
+  status: z.enum(["TO_PLAN", "PLANNED", "DONE"]).optional(),
+  date: optionalDate,
+  isAllDay: z.boolean().optional(),
+  location: optionalText(200),
+  notes: optionalText(10000),
+  organizerId: optionalId,
+});
+
+export const topicSchema = z.object({
+  title: z.string().trim().min(1, "Le sujet est requis").max(200),
+  priority: z.enum(["URGENT", "IMPORTANT", "TO_PLAN", "DISCUSSED"]).optional(),
+  status: z.enum(["NOT_YET", "PLANNED", "IN_PROGRESS", "RESOLVED"]).optional(),
+  discussionDate: optionalDate,
+  actions: optionalText(5000),
+  raisedById: optionalId,
+});
+
+export type ActivityInput = z.infer<typeof activitySchema>;
+export type MonthlySurpriseInput = z.infer<typeof monthlySurpriseSchema>;
+export type CoupleMeetingInput = z.infer<typeof coupleMeetingSchema>;
+export type TopicInput = z.infer<typeof topicSchema>;

@@ -14,6 +14,7 @@ import { cn } from "@/lib/utils";
 const navItems = [
   { href: "/calendar", label: "Calendrier", icon: Calendar },
   { href: "/todos", label: "Tâches", icon: ListTodo },
+  { href: "/nous", label: "Nous", icon: Heart },
 ];
 
 interface HeaderProps {
