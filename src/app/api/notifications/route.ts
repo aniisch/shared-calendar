@@ -33,12 +33,17 @@ export async function GET(request: NextRequest) {
               id: true,
               title: true,
               startDate: true,
+              ownerId: true,
+              visibility: true,
             },
           },
           todo: {
             select: {
               id: true,
               title: true,
+              ownerId: true,
+              assigneeId: true,
+              isShared: true,
             },
           },
         },
@@ -53,8 +58,32 @@ export async function GET(request: NextRequest) {
       }),
     ]);
 
+    // Les détails liés (titre, date) sont lus en direct : ne les renvoyer que
+    // si l'utilisateur peut encore les voir (événement devenu privé, tâche
+    // devenue personnelle ou plus assignée, partenaire délié…).
+    const userId = session.user.id;
+    const partnerId = session.user.partnerId ?? null;
+    const visible = notifications.map(({ event, todo, ...n }) => {
+      let safeEvent: { id: string; title: string; startDate: Date } | null = null;
+      if (event) {
+        const mine = event.ownerId === userId;
+        const partners = partnerId !== null && event.ownerId === partnerId;
+        if (mine || (partners && event.visibility === "SHARED")) {
+          safeEvent = { id: event.id, title: event.title, startDate: event.startDate };
+        } else if (partners && event.visibility === "BUSY_ONLY") {
+          safeEvent = { id: event.id, title: "Occupé", startDate: event.startDate };
+        }
+      }
+      const todoVisible = todo && (
+        todo.ownerId === userId ||
+        todo.assigneeId === userId ||
+        (partnerId !== null && todo.ownerId === partnerId && todo.isShared)
+      );
+      return { ...n, event: safeEvent, todo: todoVisible ? { id: todo.id, title: todo.title } : null };
+    });
+
     return NextResponse.json({
-      notifications,
+      notifications: visible,
       unreadCount,
     });
   } catch (error) {
