@@ -67,6 +67,7 @@ model User {
 
   // Espace « Nous » (remplace la page Notion du couple)
   createdActivities    Activity[]        @relation("ActivityCreator")
+  ideaReactions        IdeaReaction[]
   createdSurprises     MonthlySurprise[] @relation("SurpriseCreator")
   responsibleSurprises MonthlySurprise[] @relation("SurpriseResponsible")
   createdMeetings      CoupleMeeting[]   @relation("MeetingCreator")
@@ -579,6 +580,10 @@ model Activity {
   plannedEvents Event[]           @relation("PlannedActivity")
   meetingItems  MeetingItem[]
 
+  // Idée du moment d'où vient l'activité (onglet « Idées »)
+  ideaId String?
+  idea   Idea?   @relation(fields: [ideaId], references: [id], onDelete: SetNull)
+
   notionId  String?  @unique
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -731,4 +736,73 @@ model MeetingItem {
   @@unique([meetingId, activityId])
   @@unique([meetingId, topicId])
   @@index([meetingId])
+}
+
+// ---------------------------------------------------------------------------
+// Idées du moment à Paris (phase 17) : récupérées chaque jour depuis l'open
+// data « Que Faire à Paris » et le flux RSS de Sortiraparis. Communes à
+// l'app ; les réactions sont par personne.
+// ---------------------------------------------------------------------------
+
+enum IdeaSource {
+  QFAP // Que Faire à Paris (opendata.paris.fr)
+  SORTIRAPARIS // sortiraparis.com (RSS)
+}
+
+model Idea {
+  id         String            @id @default(cuid())
+  source     IdeaSource
+  externalId String
+  title      String
+  summary    String?
+  url        String
+  imageUrl   String?
+  startDate  DateTime? // Sortiraparis : pas de dates d'événement
+  endDate    DateTime?
+  place      String?
+  zipcode    String?
+  free       Boolean?
+  priceText  String?
+  tags       String? // séparés par « ; »
+  category   ActivityCategory?
+  seenAt     DateTime          @default(now()) // dernière fois présente dans la source
+
+  reactions  IdeaReaction[]
+  activities Activity[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([source, externalId])
+  @@index([endDate])
+  @@index([startDate])
+}
+
+enum IdeaReactionValue {
+  LIKE // ❤️
+  HIDE // masquée pour cette personne
+}
+
+model IdeaReaction {
+  id     String            @id @default(cuid())
+  ideaId String
+  idea   Idea              @relation(fields: [ideaId], references: [id], onDelete: Cascade)
+  userId String
+  user   User              @relation(fields: [userId], references: [id], onDelete: Cascade)
+  value  IdeaReactionValue
+
+  createdAt DateTime @default(now())
+
+  @@unique([ideaId, userId])
+  @@index([userId])
+}
+
+// Dernière récupération par source (affichée dans l'onglet, évite de
+// relancer plus d'une fois par jour)
+model IdeaSourceRun {
+  source    IdeaSource @id
+  lastRunAt DateTime
+  ok        Boolean
+  count     Int        @default(0)
+  error     String?
 }

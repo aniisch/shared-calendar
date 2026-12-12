@@ -236,6 +236,20 @@ export const topicSchema = z.object({
   raisedById: optionalId,
 });
 
+// Idées du moment : réaction (null = retirer) et filtres de la liste
+export const ideaReactionSchema = z.object({ value: z.enum(["LIKE", "HIDE"]).nullable() });
+
+export const ideaQuerySchema = z.object({
+  when: z.enum(["all", "weekend", "week", "month"]).catch("all"),
+  view: z.enum(["all", "liked", "hidden"]).catch("all"),
+  source: z.enum(["QFAP", "SORTIRAPARIS"]).optional().catch(undefined),
+  category: z.enum(["ACTIVE", "CREATIVE", "FOOD", "CULTURE", "COZY"]).optional().catch(undefined),
+  free: z.literal("1").optional().catch(undefined),
+  kids: z.literal("1").optional().catch(undefined),
+  q: z.string().trim().max(100).optional().catch(undefined),
+  offset: z.coerce.number().int().min(0).max(10000).catch(0),
+});
+
 export type ActivityInput = z.infer<typeof activitySchema>;
 export type MonthlySurpriseInput = z.infer<typeof monthlySurpriseSchema>;
 export type CoupleMeetingInput = z.infer<typeof coupleMeetingSchema>;

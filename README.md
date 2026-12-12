@@ -52,7 +52,18 @@ Organisé autour de la **réunion de couple**, où l'on passe en revue deux sort
 - **Réunion** : la prochaine réunion (date, lieu, compte-rendu) et son ordre du jour ; pour chaque activité, « Planifier » (date libre, l'événement est ajouté au calendrier commun) ou « Plus tard » ; pour chaque discussion, « Résolu » ou « À reprendre » avec la décision prise. « Clore la réunion » reporte ce qui n'est pas tranché à la suivante. Historique des réunions passées.
 - **Activités** : les envies (catégorie, budget, lieu, lien), à ajouter à la prochaine réunion ou à planifier directement ; affiche la prochaine date prévue
 - **Discussions** : les sujets importants, avec priorité, statut et décisions
+- **Idées** : les sorties du moment à Paris, mises à jour chaque jour depuis l'open data [Que Faire à Paris](https://opendata.paris.fr/explore/dataset/que-faire-a-paris-/) et le flux RSS de [Sortiraparis](https://www.sortiraparis.com) (rubriques sorties, restos, expos, spectacles…). Filtres : période (ce week-end, 7 jours, ce mois), gratuit, catégorie, recherche, source ; événements pour enfants masqués par défaut. « J'aime » pour signaler une idée à l'autre (❤️ visible des deux, filtre « Coups de cœur »), « Garder » pour en faire une activité (lien, lieu, dates et prix repris), « Masquer » pour ne plus la voir (pour soi seulement)
+- **Ajouter un lien Instagram ou TikTok** : bouton « Lien », ou partage direct depuis le téléphone (voir ci-dessous) : la fiche d'une nouvelle activité s'ouvre avec le lien
 - **Surprise du mois** : chaque mois, l'un prépare une activité pour l'autre, à tour de rôle (imposé) ; l'activité et les notes restent secrètes pour celui qui la reçoit
+
+#### Partager un lien vers l'app
+- **Android** : l'app installée apparaît dans le menu Partager.
+- **iPhone** (Safari ne permet pas aux apps web de recevoir un partage) : créer un Raccourci « Ajouter à Nous » dans l'app Raccourcis :
+  1. Réglages du raccourci : « Afficher dans la feuille de partage », types acceptés : URL et texte
+  2. Action « Encoder en URL » sur l'entrée du raccourci
+  3. Action « Ouvrir les URL » avec `https://<votre-domaine>/nous?url=` suivi du résultat encodé
+  
+  Dans Instagram ou TikTok : Partager → « Ajouter à Nous ». Le lien s'ouvre dans Safari (il faut y être connecté une première fois).
 
 ### Notifications et rappels
 - **App installable** (PWA) : sur iPhone, Partager → « Sur l'écran d'accueil »
@@ -96,7 +107,8 @@ Organisé autour de la **réunion de couple**, où l'on passe en revue deux sort
 - **Prisma ORM** avec SQLite (fichier local, sauvegarde quotidienne)
 - **NextAuth.js v5** pour l'authentification
 - **web-push** (VAPID) pour les notifications, service worker `public/sw.js`
-- **Rappels** envoyés chaque minute par le serveur Next.js lui-même (`src/instrumentation.ts`), sans cron ni service externe
+- **Rappels** envoyés chaque minute par le serveur Next.js lui-même (`src/instrumentation.ts`), sans cron ni service externe ; `REMINDERS_WORKER=off` les désactive
+- **Idées du moment** relues une fois par jour par le même serveur (`src/lib/ideas.ts`) ; `IDEAS_FETCH=off` le désactive
 - **Nodemailer** pour les emails SMTP (connexion et invitation uniquement)
 - **bcrypt** pour le hachage des mots de passe
 - Sécurité : limitation des tentatives de connexion, liste d'emails autorisés, en-têtes de sécurité, jetons à usage unique
@@ -223,7 +235,7 @@ src/
 │   └── providers/           # Context providers
 ├── hooks/                   # Hooks React Query
 ├── lib/                     # auth, prisma, mail, push, rappels, sécurité, récurrence…
-├── instrumentation.ts       # Démarre l'envoi des rappels
+├── instrumentation.ts       # Démarre l'envoi des rappels et la collecte des idées
 └── proxy.ts                 # Protection des routes (ex-middleware)
 ```
 
@@ -282,8 +294,9 @@ NEXTAUTH_SECRET="nouveau-secret-genere"
 - [ ] Lecture incrémentale des changements Google
 
 ### Idées de sorties à Paris
-- [ ] Collecte quotidienne (open data « Que Faire à Paris », flux RSS), triée par catégories
-- [ ] « Ajouter aux idées » ou « Planifier » en un clic, partage de liens depuis le téléphone
+- [x] Collecte quotidienne (open data « Que Faire à Paris », flux RSS Sortiraparis), triée par catégories
+- [x] « J'aime », « Garder » (devient une activité), « Masquer » ; partage de liens depuis le téléphone
+- [ ] Autres sources (OpenAgenda, autres flux RSS), tri assisté par IA
 
 ### Import Intelligent d'Événements
 - [ ] Parser emails Doctolib (rendez-vous médicaux)
