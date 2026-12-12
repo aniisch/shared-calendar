@@ -27,7 +27,7 @@ export function MagicLinkAutoLogin() {
       // Le serveur vérifie et consomme le jeton (voir lib/auth.ts)
       signIn("magic-link-callback", {
         token: magicToken,
-        callbackUrl: "/calendar",
+        callbackUrl: "/accueil",
       });
     }
   }, [magicToken, isLoading]);

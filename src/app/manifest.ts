@@ -7,7 +7,7 @@ export default function manifest(): MetadataRoute.Manifest {
     short_name: "Calendrier",
     description: "Notre calendrier partagé",
     lang: "fr",
-    start_url: "/calendar",
+    start_url: "/accueil",
     scope: "/",
     display: "standalone",
     background_color: "#1a2738",

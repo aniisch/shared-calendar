@@ -121,6 +121,15 @@ export function NousView() {
     queueMicrotask(reload);
   }, [reload]);
 
+  // Onglet demandé par l'URL (/nous?tab=ideas depuis l'accueil)
+  useEffect(() => {
+    const wanted = new URLSearchParams(window.location.search).get("tab");
+    if (wanted && TABS.some((t) => t.id === wanted)) {
+      window.history.replaceState(null, "", "/nous");
+      queueMicrotask(() => setTab(wanted as Tab));
+    }
+  }, []);
+
   // Lien partagé (Raccourci iOS ou partage Android) : /nous?url=…&title=…
   // → ouvre la fiche d'une nouvelle activité préremplie.
   useEffect(() => {
@@ -307,7 +316,7 @@ export function NousView() {
     <div className="space-y-4">
       <div className="flex items-center justify-between gap-3">
         <div className="min-w-0">
-          <h1 className="text-xl sm:text-2xl font-bold">Nous</h1>
+          <h1 className="hidden md:block text-2xl font-bold">Nous</h1>
           <p className="text-sm text-muted-foreground truncate">
             {info?.partner ? `${info.me?.name} & ${info.partner.name}` : "Invitez votre partenaire pour partager cet espace"}
           </p>
@@ -318,11 +327,12 @@ export function NousView() {
         </Button>
       </div>
 
-      {/* 5 onglets toujours visibles : icône au-dessus du libellé sur mobile */}
-      <div className="grid grid-cols-5 gap-1 border rounded-lg p-1" role="tablist">
+      {/* Sous-onglets : sélecteur horizontal qui défile sur mobile */}
+      <div className="-mx-3 px-3 sm:mx-0 sm:px-0 flex gap-2 overflow-x-auto pb-1" role="tablist">
         {TABS.map(({ id, label, icon: Icon }) => (
           <button key={id} role="tab" aria-selected={tab === id} onClick={() => setTab(id)}
-            className={cn("flex flex-col sm:flex-row items-center justify-center gap-0.5 sm:gap-1.5 min-h-12 sm:min-h-10 px-1 rounded-md text-xs sm:text-sm", tab === id ? "bg-secondary font-medium" : "text-muted-foreground hover:bg-muted")}>
+            className={cn("shrink-0 flex items-center gap-1.5 h-10 px-4 rounded-full border text-sm transition-colors",
+              tab === id ? "bg-primary text-primary-foreground border-primary font-medium" : "bg-card text-muted-foreground hover:bg-muted")}>
             <Icon className="h-4 w-4" />
             {label}
           </button>

@@ -6,6 +6,8 @@ Next.js 16 · React 19 · TypeScript · Prisma + SQLite · NextAuth v5 · Tailwi
 
 ## Fonctionnalités
 
+L'app s'ouvre sur **Accueil**, le résumé du jour : vos événements à tous les deux, les nouveautés, la prochaine réunion, la surprise du mois, les idées du week-end et les tâches du jour. On navigue avec 5 onglets, en bas sur téléphone et à gauche sur ordinateur : **Accueil · Agenda · Nous · Tâches · Moi**. « Moi » regroupe le profil, le partenaire, Google Agenda, les réglages, le thème et la déconnexion.
+
 - **Calendrier** : vues mois, semaine, jour et année ; récurrences ; catégories et couleurs ; historique des modifications.
 - **Visibilité** de chaque événement : privé, partagé, ou « Occupé » (l'autre voit le créneau sans les détails).
 - **Partenaire** : invitation par e-mail, comptes liés, statut de disponibilité. Deux comptes au maximum.
@@ -67,6 +69,5 @@ Les tâches de fond (rappels, idées, synchro Google) tournent dans le serveur N
 
 - Import d'événements depuis les e-mails (rendez-vous, billets, réservations)
 - Export ICS, mode hors ligne
-- Refonte de l'interface : barre d'onglets en bas, accueil « Aujourd'hui »
 
 Licence MIT (voir `LICENSE`).

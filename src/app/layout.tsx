@@ -32,6 +32,8 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
+  // Plein écran sur iPhone : la barre d'onglets gère la zone du bas (safe-area)
+  viewportFit: "cover",
   themeColor: [
     { media: "(prefers-color-scheme: light)", color: "#ffffff" },
     { media: "(prefers-color-scheme: dark)", color: "#0a0a0a" },

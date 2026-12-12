@@ -40,7 +40,7 @@ export function generateId(): string {
  */
 export function safeCallbackUrl(value: string | null | undefined): string {
   if (!value || !value.startsWith("/") || value.startsWith("//") || value.startsWith("/\\")) {
-    return "/calendar";
+    return "/accueil";
   }
   return value;
 }

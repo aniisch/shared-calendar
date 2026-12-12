@@ -181,6 +181,17 @@ export function CalendarView() {
     setShowEventForm(true);
   };
 
+  // Lien « Ajouter un événement » de l'accueil : /calendar?new=1
+  useEffect(() => {
+    if (new URLSearchParams(window.location.search).get("new") !== "1") return;
+    window.history.replaceState(null, "", "/calendar");
+    queueMicrotask(() => {
+      setSelectedDate(setMinutes(setHours(new Date(), 9), 0));
+      setEditingEvent(null);
+      setShowEventForm(true);
+    });
+  }, []);
+
   const handleEventClick = (event: CalendarEvent) => {
     setEditingEvent(event);
     setSelectedDate(null);

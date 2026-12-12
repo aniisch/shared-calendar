@@ -2,8 +2,7 @@
 
 import { useState, useEffect, useCallback } from "react";
 import { useRouter } from "next/navigation";
-import { ArrowLeft, Heart, Loader2, Inbox, Check, X } from "lucide-react";
-import Link from "next/link";
+import { Heart, Loader2, Inbox, Check, X } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -153,13 +152,8 @@ export default function PartnerSettingsPage() {
     <div className="space-y-6 max-w-2xl mx-auto">
       {/* Header */}
       <div className="flex items-center gap-4">
-        <Button variant="ghost" size="icon" asChild>
-          <Link href="/calendar">
-            <ArrowLeft className="h-5 w-5" />
-          </Link>
-        </Button>
         <div>
-          <h1 className="text-2xl font-bold flex items-center gap-2">
+          <h1 className="hidden md:flex text-2xl font-bold items-center gap-2">
             <Heart className="h-6 w-6 text-pink-500" />
             Partenaire
           </h1>
