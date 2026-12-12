@@ -378,12 +378,12 @@ DATABASE_URL="postgresql://..."
 - [x] Import Notion (11/12) : 18 activités, 11 discussions, 2 réunions (liens réunion ↔ sujet repris dans l'ordre du jour) — `scripts/import-notion.ts`
 - [ ] Bascule : une semaine en parallèle, puis désactiver le workflow n8n « 🏠 Couple » (avec accord d'Anis) et révoquer le jeton Home Assistant qu'il contient en clair
 
-### Phase 17 : Idées du moment à Paris (sujet 2) ⏳
-- [ ] Récupération quotidienne : API open data **Que Faire à Paris** (JSON, sans clé) + flux RSS **Sortiraparis** ; table `Idea` (source, lien, dates, lieu, prix, tags), sans doublons
-- [ ] Tri : règles (dates à venir, prix, tags) + option Claude pour écarter le bruit et classer par catégories du couple
-- [ ] Onglet « Idées du moment » : ❤️ / ignorer, « Ajouter aux candidates », « Planifier »
-- [ ] Ajout depuis Insta ou TikTok par partage manuel (Share Target de la PWA ou coller un lien)
-- [ ] Plus tard : OpenAgenda, flux RSS d'autres sites ; pas de scraping Instagram ou TikTok (CGU, fragile)
+### Phase 17 : Idées du moment à Paris (sujet 2) ✅
+- [x] Récupération quotidienne dans le process Next (`src/lib/ideas.ts`, `startIdeasWorker`, `IDEAS_FETCH=off`) : open data **Que Faire à Paris** (export JSON sans clé, événements en cours ou qui commencent dans les 60 jours, ~2 500) + flux RSS **Sortiraparis** (`/rss/sortir`, rubriques filtrées : restos, expos, spectacles, balades… ; pas de dates d'événement). Tables `Idea` (unique par source + id), `IdeaReaction` (❤️ / masquer, par personne), `IdeaSourceRun` ; purge des idées passées ou disparues, sauf aimées ou gardées
+- [x] Tri par règles : catégories du couple déduites des tags QFAP / de la rubrique Sortiraparis, période, gratuit, recherche, enfants masqués par défaut. Contenu externe en texte brut, liens et images limités aux domaines des sources (Sortiraparis refuse l'affichage de ses images ailleurs : pas d'image)
+- [x] Onglet « Idées » dans « Nous » : J'aime (visible des deux, filtre Coups de cœur), Garder (→ `Activity.ideaId`, puis réunion ou planification comme toute activité), Masquer, Rafraîchir (2/h)
+- [x] Partage de lien : `/nous?url=…&text=…` ouvre une nouvelle activité préremplie ; `share_target` du manifest pour Android ; Raccourci iOS documenté dans le README (Safari ne gère pas le Share Target)
+- [ ] Plus tard : OpenAgenda, autres flux RSS, tri assisté par Claude ; pas de scraping Instagram ou TikTok (CGU, fragile)
 
 ### Phase 18 : Synchronisation avec Google Calendar ⏳
 - [x] Sens choisi par Anis (11/12) : **synchro dans les deux sens** via l'API Google Calendar

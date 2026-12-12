@@ -3,14 +3,16 @@
 import { useCallback, useEffect, useState } from "react";
 import {
   CalendarCheck, CalendarPlus, Check, ChevronRight, Clock, ExternalLink, Gift, ListPlus, Lock, MapPin,
-  MessageCircle, Pencil, Plus, RotateCcw, Sparkles, Users, X,
+  Lightbulb, MessageCircle, Pencil, Plus, RotateCcw, Sparkles, Users, X,
 } from "lucide-react";
 import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { cn } from "@/lib/utils";
+import { Chip, Empty } from "./bits";
 import { FieldDialog, type Field, type FormValues } from "./field-dialog";
+import { IdeasView } from "./ideas-view";
 import {
   BUDGETS, CATEGORIES, MEETING_STATUS, MEETING_TEMPLATE, MEETING_TYPES, SURPRISE_STATUS, TOPIC_PRIORITY, TOPIC_STATUS,
   api, currentMonth, formatDay, fromDateInput, fromDateTimeInput, monthLabel, options, peopleOptions, personName,
@@ -48,11 +50,12 @@ interface Surprise {
   secretNotes: string | null; activityId: string | null; activity: { title: string } | null; responsibleId: string | null; hidden: boolean;
 }
 
-type Tab = "meeting" | "activities" | "topics" | "surprise";
+type Tab = "meeting" | "activities" | "topics" | "ideas" | "surprise";
 const TABS: { id: Tab; label: string; icon: typeof Plus }[] = [
   { id: "meeting", label: "Réunion", icon: Users },
   { id: "activities", label: "Activités", icon: Sparkles },
   { id: "topics", label: "Discussions", icon: MessageCircle },
+  { id: "ideas", label: "Idées", icon: Lightbulb },
   { id: "surprise", label: "Surprise", icon: Gift },
 ];
 
@@ -62,6 +65,25 @@ type Dialog =
   | { kind: "plan"; title: string; activityId: string; itemId?: string; initial: FormValues }
   | { kind: "decision"; title: string; itemId: string; outcome: Outcome; initial: FormValues }
   | { kind: "pick"; meetingId: string; what: "activity" | "topic"; initial: FormValues };
+
+/** Lien reçu par partage : url explicite ou premier lien du texte ; titre = texte restant ou nom du site. */
+function sharedLink(search: string): { url: string; title: string } | null {
+  const params = new URLSearchParams(search);
+  const text = [params.get("title"), params.get("text")].filter(Boolean).join(" ");
+  const raw = params.get("url") || text.match(/https?:\/\/\S+/)?.[0];
+  if (!raw) return null;
+  let url: URL;
+  try {
+    url = new URL(raw);
+  } catch {
+    return null;
+  }
+  if (url.protocol !== "https:" && url.protocol !== "http:") return null;
+  const site = url.hostname.replace(/^(www|m|vm)\./, "");
+  const name = site.includes("instagram") ? "Instagram" : site.includes("tiktok") ? "TikTok" : site;
+  const title = text.replace(raw, "").replace(/\s+/g, " ").trim().slice(0, 150) || `Idée vue sur ${name}`;
+  return { url: url.toString().slice(0, 500), title };
+}
 
 const str = (v: unknown) => (typeof v === "string" && v !== "" ? v : null);
 
@@ -98,6 +120,18 @@ export function NousView() {
   useEffect(() => {
     queueMicrotask(reload);
   }, [reload]);
+
+  // Lien partagé (Raccourci iOS ou partage Android) : /nous?url=…&title=…
+  // → ouvre la fiche d'une nouvelle activité préremplie.
+  useEffect(() => {
+    const shared = sharedLink(window.location.search);
+    if (!shared) return;
+    window.history.replaceState(null, "", "/nous");
+    queueMicrotask(() => {
+      setTab("activities");
+      setDialog({ kind: "activity", id: null, initial: { title: shared.title, link: shared.url, doneTogether: false } });
+    });
+  }, []);
 
   const run = async (action: () => Promise<unknown>, success?: string) => {
     try {
@@ -262,6 +296,7 @@ export function NousView() {
     meeting: { label: nextMeeting ? "Réunion" : "Préparer", onClick: () => editMeeting() },
     activities: { label: "Activité", onClick: () => editActivity() },
     topics: { label: "Discussion", onClick: () => editTopic() },
+    ideas: { label: "Lien", onClick: () => editActivity() },
     surprise: { label: "Surprise", onClick: () => editSurprise() },
   };
 
@@ -283,8 +318,8 @@ export function NousView() {
         </Button>
       </div>
 
-      {/* 4 onglets toujours visibles : icône au-dessus du libellé sur mobile */}
-      <div className="grid grid-cols-4 gap-1 border rounded-lg p-1" role="tablist">
+      {/* 5 onglets toujours visibles : icône au-dessus du libellé sur mobile */}
+      <div className="grid grid-cols-5 gap-1 border rounded-lg p-1" role="tablist">
         {TABS.map(({ id, label, icon: Icon }) => (
           <button key={id} role="tab" aria-selected={tab === id} onClick={() => setTab(id)}
             className={cn("flex flex-col sm:flex-row items-center justify-center gap-0.5 sm:gap-1.5 min-h-12 sm:min-h-10 px-1 rounded-md text-xs sm:text-sm", tab === id ? "bg-secondary font-medium" : "text-muted-foreground hover:bg-muted")}>
@@ -503,6 +538,8 @@ export function NousView() {
       )}
 
       {/* ================= Surprise du mois ================= */}
+      {!loading && tab === "ideas" && <IdeasView info={info} onActivityAdded={reload} />}
+
       {!loading && tab === "surprise" && (
         <div className="space-y-3">
           {!surpriseThisMonth && info && (
@@ -584,23 +621,6 @@ function outcomeLabel(i: MeetingItem) {
     case "CONTINUE": return "à reprendre";
     default: return "pas traitée";
   }
-}
-
-function Chip({ active, onClick, children }: { active: boolean; onClick: () => void; children: React.ReactNode }) {
-  return (
-    <button onClick={onClick} className={cn("shrink-0 min-h-9 px-3 rounded-full border text-sm", active ? "bg-primary text-primary-foreground border-primary" : "hover:bg-muted")}>
-      {children}
-    </button>
-  );
-}
-
-function Empty({ text, children }: { text: string; children?: React.ReactNode }) {
-  return (
-    <div className="text-sm text-muted-foreground text-center py-10 px-4 border border-dashed rounded-lg space-y-4">
-      <p>{text}</p>
-      {children}
-    </div>
-  );
 }
 
 function AgendaBlock({ title, items, empty, onAdd, render }: {

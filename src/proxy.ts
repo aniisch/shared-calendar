@@ -60,7 +60,8 @@ export default auth((req) => {
 
   // Si non connecté et route protégée, rediriger vers login
   if (!isLoggedIn && !isPublicRoute) {
-    const callbackUrl = encodeURIComponent(pathname);
+    // Garde la requête (ex. lien partagé /nous?url=…) pour y revenir après connexion
+    const callbackUrl = encodeURIComponent(pathname + nextUrl.search);
     return NextResponse.redirect(
       new URL(`/login?callbackUrl=${callbackUrl}`, nextUrl)
     );
