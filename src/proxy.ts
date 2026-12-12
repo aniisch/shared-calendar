@@ -9,6 +9,7 @@ const publicRoutes = [
   "/forgot-password",
   "/reset-password",
   "/verify-email",
+  "/confidentialite",
 ];
 
 // Routes API publiques

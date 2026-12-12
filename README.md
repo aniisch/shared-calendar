@@ -283,6 +283,7 @@ NEXTAUTH_SECRET="nouveau-secret-genere"
 - [ ] API « Google Calendar API » activée dans le projet
 - [ ] Écran de consentement : scopes `calendar.events` et `calendar.calendarlist.readonly` ajoutés, application **publiée** (en mode « Test », Google fait expirer l'autorisation au bout de 7 jours)
 - [ ] URI de redirection autorisée : `https://<votre-domaine>/api/google/calendar/callback`
+- [ ] Branding : page d'accueil `https://<votre-domaine>`, politique de confidentialité `https://<votre-domaine>/confidentialite` (page publique de l'app), domaine autorisé ; pas de logo (déclencherait une vérification Google)
 
 ### Google OAuth Console
 - [ ] Ajouter `https://votre-domaine.com` aux origines autorisées
