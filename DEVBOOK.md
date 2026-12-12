@@ -385,13 +385,16 @@ DATABASE_URL="postgresql://..."
 - [x] Partage de lien : `/nous?url=…&text=…` ouvre une nouvelle activité préremplie ; `share_target` du manifest pour Android ; Raccourci iOS documenté dans le README (Safari ne gère pas le Share Target)
 - [ ] Plus tard : OpenAgenda, autres flux RSS, tri assisté par Claude ; pas de scraping Instagram ou TikTok (CGU, fragile)
 
-### Phase 18 : Synchronisation avec Google Calendar ⏳
+### Phase 18 : Synchronisation avec Google Calendar ✅
 - [x] Sens choisi par Anis (11/12) : **synchro dans les deux sens** via l'API Google Calendar
-- [ ] Deux sens : autorisation Google par compte (scope `calendar.events`, en plus de la connexion Google existante), calendrier cible choisi dans les paramètres, jetons de rafraîchissement stockés chiffrés
-- [ ] App → Google : création, modification, suppression poussées (table de correspondance `eventId` ↔ `googleEventId`, visibilité respectée : PRIVATE non exporté ou exporté sans partage selon le choix)
-- [ ] Google → App : lecture incrémentale (`syncToken`) toutes les quelques minutes, ou notifications push de Google (nécessite l'URL publique HTTPS)
-- [ ] Règle de conflit : dernière modification gagne, journalisée dans `EventHistory`
-- [ ] Remplace la recopie faite aujourd'hui par n8n (workflow « 🏠 Couple »)
+- [x] Autorisation Google par compte, séparée de la connexion (`/api/google/calendar/connect` → `callback`, état anti-CSRF en cookie, scopes `calendar.events` + `calendar.calendarlist.readonly`, `access_type=offline`), agenda choisi dans Paramètres → Google Agenda, jeton de rafraîchissement chiffré (`secret-box.ts`, AES-256-GCM, clé HKDF du secret NextAuth)
+- [x] App → Google (`src/lib/google-calendar.ts`, API REST sans dépendance) : `GoogleEventMap` `eventId` ↔ `googleEventId` (sans clé étrangère, pour supprimer la copie quand l'événement disparaît) ; PRIVATE non exporté sauf réglage (alors « private » chez Google) ; événements SHARED du partenaire en option (lecture seule)
+- [x] Google → App : lecture incrémentale (`syncToken`, relecture complète si 410) toutes les 2 minutes (`GOOGLE_SYNC=off`) ; visibilité des événements importés réglable (BUSY_ONLY par défaut) ; RRULE reprises si `isAllowedRecurrenceRule`
+- [x] Conflit : la modification la plus récente gagne, changements venus de Google journalisés dans `EventHistory` (`source: "google"`)
+- [x] Config Google Cloud par Anis le 12/12 (API activée, URI de redirection, branding + page `/confidentialite`, app publiée) ; compte d'Anis connecté à un agenda dédié, synchro vérifiée
+- [ ] Connexion du compte de la partenaire
+- [ ] Remplace la recopie faite aujourd'hui par n8n (workflow « 🏠 Couple ») : à désactiver ensuite, sur accord d'Anis
+- Limites connues : occurrences modifiées individuellement dans une série Google ignorées ; fenêtre de 30 jours dans le passé
 
 ---
 
