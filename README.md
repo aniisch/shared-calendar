@@ -6,6 +6,8 @@ Next.js 16 · React 19 · TypeScript · Prisma + SQLite · NextAuth v5 · Tailwi
 
 ## Fonctionnalités
 
+L'app s'ouvre sur **Accueil**, le résumé du jour : vos événements à tous les deux, les nouveautés, la prochaine réunion, la surprise du mois, les idées du week-end et les tâches du jour. On navigue avec 5 onglets, en bas sur téléphone et à gauche sur ordinateur : **Accueil · Agenda · Nous · Tâches · Idées**. L'avatar en haut à droite ouvre « Moi » : profil, partenaire, Google Agenda, réglages, thème et déconnexion.
+
 - **Calendrier** : vues mois, semaine, jour et année ; récurrences ; catégories et couleurs ; historique des modifications.
 - **Visibilité** de chaque événement : privé, partagé, ou « Occupé » (l'autre voit le créneau sans les détails).
 - **Partenaire** : invitation par e-mail, comptes liés, statut de disponibilité. Deux comptes au maximum.
@@ -14,8 +16,8 @@ Next.js 16 · React 19 · TypeScript · Prisma + SQLite · NextAuth v5 · Tailwi
   - **Réunion** : ordre du jour, puis on planifie les activités et on tranche les discussions ; ce qui n'est pas réglé passe à la réunion suivante.
   - **Activités** : vos envies, à planifier à une date libre.
   - **Discussions** : les sujets importants et les décisions prises.
-  - **Idées** : sorties du moment à Paris (Que Faire à Paris, Sortiraparis), mises à jour chaque jour. ❤️ pour les signaler à l'autre, « Garder » pour en faire une activité.
   - **Surprise du mois** : chacun son tour, secrète pour l'autre.
+- **Idées** (onglet à part entière) : sorties du moment à Paris (Que Faire à Paris, Sortiraparis), mises à jour chaque jour. ❤️ pour les signaler à l'autre, « Garder » pour en faire une activité.
 - **Rappels et notifications push** sur iPhone et Android. Les rappels d'un événement partagé arrivent aux deux.
 - **Synchro Google Agenda** dans les deux sens, par compte (Paramètres → Google Agenda), toutes les 2 minutes.
 - **Connexion** par e-mail et mot de passe, Google ou lien magique ; limitée aux e-mails autorisés.
@@ -67,6 +69,5 @@ Les tâches de fond (rappels, idées, synchro Google) tournent dans le serveur N
 
 - Import d'événements depuis les e-mails (rendez-vous, billets, réservations)
 - Export ICS, mode hors ligne
-- Refonte de l'interface : barre d'onglets en bas, accueil « Aujourd'hui »
 
 Licence MIT (voir `LICENSE`).

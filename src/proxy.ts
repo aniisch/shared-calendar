@@ -54,9 +54,9 @@ export default auth((req) => {
     return NextResponse.next();
   }
 
-  // Si connecté et sur une page d'auth, rediriger vers le calendrier
-  if (isLoggedIn && (pathname === "/login" || pathname === "/register")) {
-    return NextResponse.redirect(new URL("/calendar", nextUrl));
+  // Si connecté et sur la vitrine ou une page d'auth, rediriger vers l'accueil
+  if (isLoggedIn && (pathname === "/" || pathname === "/login" || pathname === "/register")) {
+    return NextResponse.redirect(new URL("/accueil", nextUrl));
   }
 
   // Si non connecté et route protégée, rediriger vers login

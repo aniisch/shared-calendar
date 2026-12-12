@@ -396,6 +396,14 @@ DATABASE_URL="postgresql://..."
 - [ ] Remplace la recopie faite aujourd'hui par n8n (workflow « 🏠 Couple ») : à désactiver ensuite, sur accord d'Anis
 - Limites connues : occurrences modifiées individuellement dans une série Google ignorées ; fenêtre de 30 jours dans le passé
 
+### Phase 19 : Refonte de l'interface ✅
+- [x] Navigation : barre d'onglets en bas sur mobile (Accueil, Agenda, Nous, Tâches, Idées ; « Idées » sorti de « Nous » à la demande d'Anis, « Moi » = avatar en haut à droite), colonne à gauche sur ordinateur (`components/layout/app-shell.tsx`, `nav.ts`) ; barre du haut réduite au logo, au titre et à la cloche (badge de non-lus) ; fin du menu hamburger, du menu avatar et des doublons
+- [x] Accueil « Aujourd'hui » (`/accueil`, page d'arrivée, `start_url` de l'app) : statut du partenaire, événements du jour et du lendemain, nouveautés, prochaine réunion, surprise du mois (secrète), idées du week-end, tâches du jour
+- [x] Onglet « Moi » (`/moi`) : profil, partenaire, Google Agenda, réglages, thème, déconnexion ; les pages `/settings/*` y renvoient (retour en haut à gauche)
+- [x] « Nous » : sous-onglets en sélecteur horizontal (Réunion, Activités, Discussions, Surprise) ; page `/idees` ; `/calendar?new=1` pour l'accueil
+- [x] Idées : articles hors sujet (jeux vidéo, guides cadeaux) écartés par mots-clés (`OFF_TOPIC`)
+- [x] Couleur principale corail du logo, coins plus doux, plein écran iPhone (`viewportFit: cover`, safe-area)
+
 ---
 
 ## Roadmap Future

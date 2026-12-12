@@ -97,7 +97,7 @@ export default function PartnerInvitePage() {
 
       setSuccess("Partenariat créé avec succès !");
       setTimeout(() => {
-        router.push("/calendar");
+        router.push("/accueil");
       }, 2000);
     } catch {
       setError("Erreur lors de l'acceptation");
@@ -212,7 +212,7 @@ export default function PartnerInvitePage() {
                 {statusMessages[invitation.status]}
               </p>
               <Button asChild className="mt-4">
-                <Link href={session ? "/calendar" : "/login"}>
+                <Link href={session ? "/accueil" : "/login"}>
                   {session ? "Aller au calendrier" : "Se connecter"}
                 </Link>
               </Button>

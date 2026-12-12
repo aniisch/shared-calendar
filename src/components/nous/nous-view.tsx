@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import {
   CalendarCheck, CalendarPlus, Check, ChevronRight, Clock, ExternalLink, Gift, ListPlus, Lock, MapPin,
-  Lightbulb, MessageCircle, Pencil, Plus, RotateCcw, Sparkles, Users, X,
+  MessageCircle, Pencil, Plus, RotateCcw, Sparkles, Users, X,
 } from "lucide-react";
 import { toast } from "sonner";
 
@@ -12,7 +12,6 @@ import { Card, CardContent } from "@/components/ui/card";
 import { cn } from "@/lib/utils";
 import { Chip, Empty } from "./bits";
 import { FieldDialog, type Field, type FormValues } from "./field-dialog";
-import { IdeasView } from "./ideas-view";
 import {
   BUDGETS, CATEGORIES, MEETING_STATUS, MEETING_TEMPLATE, MEETING_TYPES, SURPRISE_STATUS, TOPIC_PRIORITY, TOPIC_STATUS,
   api, currentMonth, formatDay, fromDateInput, fromDateTimeInput, monthLabel, options, peopleOptions, personName,
@@ -50,12 +49,11 @@ interface Surprise {
   secretNotes: string | null; activityId: string | null; activity: { title: string } | null; responsibleId: string | null; hidden: boolean;
 }
 
-type Tab = "meeting" | "activities" | "topics" | "ideas" | "surprise";
+type Tab = "meeting" | "activities" | "topics" | "surprise";
 const TABS: { id: Tab; label: string; icon: typeof Plus }[] = [
   { id: "meeting", label: "Réunion", icon: Users },
   { id: "activities", label: "Activités", icon: Sparkles },
   { id: "topics", label: "Discussions", icon: MessageCircle },
-  { id: "ideas", label: "Idées", icon: Lightbulb },
   { id: "surprise", label: "Surprise", icon: Gift },
 ];
 
@@ -120,6 +118,15 @@ export function NousView() {
   useEffect(() => {
     queueMicrotask(reload);
   }, [reload]);
+
+  // Onglet demandé par l'URL (/nous?tab=activities…)
+  useEffect(() => {
+    const wanted = new URLSearchParams(window.location.search).get("tab");
+    if (wanted && TABS.some((t) => t.id === wanted)) {
+      window.history.replaceState(null, "", "/nous");
+      queueMicrotask(() => setTab(wanted as Tab));
+    }
+  }, []);
 
   // Lien partagé (Raccourci iOS ou partage Android) : /nous?url=…&title=…
   // → ouvre la fiche d'une nouvelle activité préremplie.
@@ -296,7 +303,6 @@ export function NousView() {
     meeting: { label: nextMeeting ? "Réunion" : "Préparer", onClick: () => editMeeting() },
     activities: { label: "Activité", onClick: () => editActivity() },
     topics: { label: "Discussion", onClick: () => editTopic() },
-    ideas: { label: "Lien", onClick: () => editActivity() },
     surprise: { label: "Surprise", onClick: () => editSurprise() },
   };
 
@@ -307,7 +313,7 @@ export function NousView() {
     <div className="space-y-4">
       <div className="flex items-center justify-between gap-3">
         <div className="min-w-0">
-          <h1 className="text-xl sm:text-2xl font-bold">Nous</h1>
+          <h1 className="hidden md:block text-2xl font-bold">Nous</h1>
           <p className="text-sm text-muted-foreground truncate">
             {info?.partner ? `${info.me?.name} & ${info.partner.name}` : "Invitez votre partenaire pour partager cet espace"}
           </p>
@@ -318,11 +324,12 @@ export function NousView() {
         </Button>
       </div>
 
-      {/* 5 onglets toujours visibles : icône au-dessus du libellé sur mobile */}
-      <div className="grid grid-cols-5 gap-1 border rounded-lg p-1" role="tablist">
+      {/* Sous-onglets : sélecteur horizontal qui défile sur mobile */}
+      <div className="-mx-3 px-3 sm:mx-0 sm:px-0 flex gap-2 overflow-x-auto pb-1" role="tablist">
         {TABS.map(({ id, label, icon: Icon }) => (
           <button key={id} role="tab" aria-selected={tab === id} onClick={() => setTab(id)}
-            className={cn("flex flex-col sm:flex-row items-center justify-center gap-0.5 sm:gap-1.5 min-h-12 sm:min-h-10 px-1 rounded-md text-xs sm:text-sm", tab === id ? "bg-secondary font-medium" : "text-muted-foreground hover:bg-muted")}>
+            className={cn("shrink-0 flex items-center gap-1.5 h-10 px-4 rounded-full border text-sm transition-colors",
+              tab === id ? "bg-primary text-primary-foreground border-primary font-medium" : "bg-card text-muted-foreground hover:bg-muted")}>
             <Icon className="h-4 w-4" />
             {label}
           </button>
@@ -538,8 +545,6 @@ export function NousView() {
       )}
 
       {/* ================= Surprise du mois ================= */}
-      {!loading && tab === "ideas" && <IdeasView info={info} onActivityAdded={reload} />}
-
       {!loading && tab === "surprise" && (
         <div className="space-y-3">
           {!surpriseThisMonth && info && (

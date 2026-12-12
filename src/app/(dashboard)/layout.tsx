@@ -1,6 +1,7 @@
 import { redirect } from "next/navigation";
 import { auth } from "@/lib/auth";
-import { Header } from "@/components/layout";
+import { prisma } from "@/lib/prisma";
+import { AppShell } from "@/components/layout";
 
 export default async function DashboardLayout({
   children,
@@ -13,19 +14,9 @@ export default async function DashboardLayout({
     redirect("/login");
   }
 
-  return (
-    <div className="min-h-screen bg-background">
-      <Header
-        user={{
-          name: session.user.name,
-          email: session.user.email,
-          image: session.user.image,
-          partnerId: session.user.partnerId,
-        }}
-      />
-      <main className="container mx-auto py-4 sm:py-6 px-3 sm:px-4 min-w-0 overflow-x-clip">
-        {children}
-      </main>
-    </div>
-  );
+  // Avatar perso (réglages) sinon photo Google
+  const me = await prisma.user.findUnique({ where: { id: session.user.id }, select: { name: true, avatar: true, image: true } });
+  const user = { name: me?.name ?? session.user.name ?? null, image: me?.avatar ?? me?.image ?? null };
+
+  return <AppShell user={user}>{children}</AppShell>;
 }

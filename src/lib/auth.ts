@@ -19,7 +19,7 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
     signOut: "/login",
     error: "/login",
     verifyRequest: "/verify-email",
-    newUser: "/calendar",
+    newUser: "/accueil",
   },
 
   providers: [
